@@ -1,0 +1,15 @@
+/target/
+/build/
+/dist/
+/release/
+*.dpapi
+*.log
+*.pdb
+*.exe
+.env*
+*.local.*
+__pycache__/
+*.pyc
+/qa-local/
+*.wav
+/recordings/

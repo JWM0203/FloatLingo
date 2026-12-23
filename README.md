@@ -1,0 +1,107 @@
+<div align="center">
+
+# FloatLingo · 浮译
+
+**A tiny Windows translator that opens right beside your selection.**
+
+[![Windows x64](https://img.shields.io/badge/Windows-x64-17685a?style=flat-square)](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.0/FloatLingo-0.1.0-windows-x64.zip)
+[![Rust](https://img.shields.io/badge/Rust-native-222d2a?style=flat-square&logo=rust)](Cargo.toml)
+[![Latest release](https://img.shields.io/github/v/release/JWM0203/FloatLingo?style=flat-square&color=167d66)](https://github.com/JWM0203/FloatLingo/releases/latest)
+[![GitHub stars](https://img.shields.io/github/stars/JWM0203/FloatLingo?style=flat-square&logo=github&color=297c71)](https://github.com/JWM0203/FloatLingo/stargazers)
+[![MIT](https://img.shields.io/badge/license-MIT-25815f?style=flat-square)](LICENSE)
+
+[简体中文](README.zh-CN.md) · [Download for Windows](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.0/FloatLingo-0.1.0-windows-x64.zip) · [Release notes](https://github.com/JWM0203/FloatLingo/releases/tag/v0.1.0) · [SHA-256](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.0/SHA256SUMS.txt) · [Test report](docs/TESTING.md)
+
+[![Watch FloatLingo in action, 24 seconds](docs/media/cover-en.png)](docs/media/FloatLingo-0.1.0-en.mp4)
+
+[English demo · MP4](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.0/FloatLingo-0.1.0-en.mp4) · [中文演示 · MP4](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.0/FloatLingo-0.1.0-zh-CN.mp4) · [Actual window](docs/media/expanded.png)
+
+</div>
+## Your first translation
+
+[Download the Windows x64 ZIP](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.0/FloatLingo-0.1.0-windows-x64.zip), extract it, and run **FloatLingo.exe**. A 40-pixel floating button appears on the right. Drag it anywhere. The desktop app is native Rust, with a Simplified Chinese interface. Use Windows 11 with Chinese display fonts installed.
+
+Try selecting this line in a browser or document reader.
+
+> A good translation preserves the tone and meaning of the original text.
+
+| Select | Translate | Explain |
+| --- | --- | --- |
+| <img src="docs/media/selection.png" width="210" alt="Selection toolbar"> | <img src="docs/media/translation.png" width="340" alt="Translation card"> | <img src="docs/media/explain.png" width="340" alt="DeepSeek explanation"> |
+
+Selecting text reveals the toolbar. Your selection stays on your PC until you choose an action. Click **翻译** for a translation or **解释** for an explanation in Chinese. The original application keeps focus. Click elsewhere to dismiss the card.
+
+- Click the gray source line to expand it. Use the pin to keep the card visible, the arrows to change the target language, and **复制译文** to copy.
+- Click the engine name to retranslate this passage once. Your usual engine stays selected for the next passage. Switching back to a result reuses it until you close the card.
+- Click the floating button for manual input, screenshot OCR or captions. Right-click for settings, pause, hide or quit. Launch the app again to bring it back.
+
+The portable build is unsigned. Compare `Get-FileHash` against the [published checksums](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.0/SHA256SUMS.txt) or build from source. The clips show actual app windows composited over sample pages. The caption demo uses synthesized speech.
+
+## Shortcuts
+
+| Shortcut | Action |
+| --- | --- |
+| `Ctrl + Alt + T` | Translate the focused selection immediately. Open the editor if no text is available. |
+| `Ctrl + Alt + Q` | Select a screen region. Review or correct the recognized text before translating. |
+| `Ctrl + Alt + L` | Show the caption consent card or stop an active session. |
+| `Ctrl + Alt + H` | Hide or restore the floating button. |
+| `Ctrl + Enter` | Translate from the editor. |
+| `Esc` | Dismiss, cancel a capture or stop captions. |
+
+The app reads selections through Windows UI Automation. Compatibility depends on the host exposing a text selection. Scans, custom controls and elevated windows may not do so. Try pasting text manually or use OCR where screen capture is allowed. Add process names to the exclusion list under **划词与截图**. Shortcut conflicts appear at the bottom of settings.
+
+## Choose a translator
+
+Right-click the button and choose **设置与快捷键**. The first tab sets the default translator. No API credentials are bundled. Online providers may charge for use.
+
+| Engine | Setup and behavior |
+| --- | --- |
+| Google public endpoint | Initial default for short passages. Keyless, unofficial and subject to throttling or changes. Text is sent in the HTTPS request URL. Limit of 2,200 UTF-8 bytes. |
+| [Youdao](https://ai.youdao.com/DOCSIRMA/html/trans/api/wbfy/) | Enter an application ID and secret for the signed V3 text translation request. |
+| [Google Cloud](https://docs.cloud.google.com/translate/docs/reference/rest/v2/translate) | Supply an API key for Cloud Translation Basic v2. |
+| [DeepSeek Flash](https://api-docs.deepseek.com/api/create-chat-completion/) | Add a DeepSeek key for explanations. To use `deepseek-flash` for translation too, choose it for one card or make it the default. |
+| Local · 本机离线 | Install the optional English and Chinese models. CPU inference, no cloud fallback, cloud explanations disabled. |
+
+FloatLingo guesses a Chinese or English target from the mix of characters. You can flip it on the card. The app accepts up to 6,000 characters per request. Each service may impose further limits.
+
+## Screenshots, captions and offline translation
+
+| Review recognized text | Translate locally | Follow playback |
+| --- | --- | --- |
+| <img src="docs/media/ocr.png" width="320" alt="Editable OCR preview"> | <img src="docs/media/offline.png" width="320" alt="Offline result"> | <img src="docs/media/captions.png" width="365" alt="Bilingual captions"> |
+
+**Screenshot OCR.** Windows OCR uses installed recognition language packs. The optional NVIDIA path runs [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) in a separate Conda environment. Both paths keep the image local. See [model setup](docs/MODELS.md).
+
+**Captions.** Enter an [Alibaba Cloud DashScope](https://help.aliyun.com/zh/model-studio/fun-asr-client-events) key under **语音字幕**. After you press **开始字幕**, all audio on the default playback device, including sounds from other applications, goes to cloud speech recognition. The microphone stays off. The selected translator receives finalized sentences. Speech recognition still uses the network with local text translation selected. Ask participants for permission before starting.
+
+**Offline translation.** Install 64-bit Python and run the following command from the extracted folder. Choose **本机离线** after installation. The installer downloads two [Argos packages](https://github.com/argosopentech/argospm-index), checks their SHA-256 hashes and installs a dedicated CTranslate2 environment. The runtime and models used about 291 MiB on the test machine.
+
+```powershell
+py -3.13 tools/install_offline.py
+```
+
+Python is only needed for optional local models. GPU OCR and offline translation start separately on demand. Each worker exits after roughly five idle minutes.
+
+## Size and privacy
+
+The 0.1.0 Windows binary measures **3.85 MiB**. We measured a **13.3 MiB working set** with only the idle floating button visible on one Windows 11 machine. This excludes optional workers. See the [test report](docs/TESTING.md) for measurements, scope and limitations.
+
+Settings live in `%APPDATA%\FloatLingo\settings.dpapi`, protected by Windows DPAPI for the current user. FloatLingo does not keep a disk history of translations, screenshots or audio. Online services may retain data under their own terms. Use local translation for sensitive text. The automatic toolbar does not simulate Copy or replace your clipboard.
+
+To uninstall, quit and remove the extracted folder. Removing the separate FloatLingo user directory also removes local settings and offline models. External Conda environments are managed separately.
+
+## Build and test
+
+Use Rust MSVC x64, Visual Studio C++ Build Tools and a Windows SDK. Ordinary tests require no provider credentials.
+
+```powershell
+cargo test --release --locked
+cargo build --release --locked
+.\target\release\FloatLingo.exe
+```
+
+See [reproducible device checks](docs/TESTING.md) before opting into any network tests. The repository includes no user settings or weights.
+
+## License
+
+[MIT](LICENSE) for FloatLingo. Dependencies and separately downloaded models retain their own terms. The ZIP includes third-party notices. Built with lessons from [MeetingCopilot](https://github.com/JWM0203/MeetingCopilot) and the work of [egui](https://github.com/emilk/egui), [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) and [Argos Translate](https://github.com/argosopentech/argos-translate).

@@ -1,0 +1,18 @@
+浮译 · FloatLingo 0.1.0
+　　双击 FloatLingo.exe，屏幕右边会出现一个圆钮。选中一句英文，点「翻译」。原文窗口不会丢失焦点。想看释义时点「解释」，此功能需要你自己的 DeepSeek 密钥。
+　　单击圆钮可以输入、截图或打开字幕。右键圆钮可以配置引擎、暂停自动划词或退出。找不到圆钮时再次启动程序即可。
+　　初始引擎是 Google 公开接口。它不需要密钥，属于非官方调用，原文随 HTTPS 请求网址发送，可能受限。也可选择有道、Google Cloud、DeepSeek Flash 或本机离线。在线服务可能计费。
+常用快捷键
+　　Ctrl＋Alt＋T　立即翻译当前选区
+　　Ctrl＋Alt＋Q　截图并在本机识别，确认后再翻译
+　　Ctrl＋Alt＋L　打开字幕确认卡或停止字幕
+　　Ctrl＋Alt＋H　隐藏或显示圆钮
+　　Esc　收起或取消
+隐私与模型
+　　选中文字不会自动发送请求。开始字幕后会将电脑默认播放设备的声音发送给阿里云百炼，识别后交给所选翻译引擎。请先取得相关人员同意。
+　　离线中英互译为可选组件。安装 64 位 Python 后，在解压目录运行 py -3.13 tools/install_offline.py，安装完成后选择「本机离线」。离线翻译不影响字幕的云端识别。
+　　设置使用当前 Windows 用户的 DPAPI 保护，单独保存在 %APPDATA%\FloatLingo。便携包不附带任何用户密钥，程序未签名。
+　　中文指南与演示请见 https://github.com/JWM0203/FloatLingo/blob/main/README.zh-CN.md
+English
+Run FloatLingo.exe and select text in a supported Windows application. Choose 翻译 to translate. Right-click the floating button for settings. The initial keyless Google endpoint is unofficial and includes the text in the request URL. Cloud captions require confirmation and send system output to Alibaba Cloud. The UI uses Simplified Chinese.
+Setup, privacy and troubleshooting are available at https://github.com/JWM0203/FloatLingo

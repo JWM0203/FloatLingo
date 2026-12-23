@@ -1,0 +1,125 @@
+use super::*;
+fn sample() -> Float {
+    let ctx = Context::default();
+    crate::style::setup(&ctx);
+    let mut f = Float::new(&ctx);
+    f.cfg = Settings::default();
+    f.draft = f.cfg.clone();
+    f.selected("Read this sentence.".into(), (100, 80), false);
+    f
+}
+fn click(f: &mut Float, x: f32, y: f32) {
+    let c = f.tx.1.clone();
+    for down in [true, false] {
+        let (size, radius) = f.view.size(f.height);
+        let point = pos2(x, y);
+        let input = RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, size)),
+            events: vec![
+                Event::PointerMoved(point),
+                Event::PointerButton {
+                    pos: point,
+                    pressed: down,
+                    button: PointerButton::Primary,
+                    modifiers: Modifiers::default(),
+                },
+            ],
+            focused: true,
+            ..Default::default()
+        };
+        let _ = c.run(input, |ctx| {
+            CentralPanel::default()
+                .frame(Frame::NONE)
+                .show(ctx, |ui| f.draw(ui, size, radius));
+        });
+    }
+}
+#[test]
+fn selection_waits_for_user_and_clears() {
+    let mut f = sample();
+    assert_eq!(f.view, View::Bar);
+    assert!(!f.working);
+    assert!(f.rx.try_recv().is_err());
+    f.signal(Signal::Outside);
+    assert_eq!(f.view, View::Dot);
+    assert!(f.source.is_empty());
+}
+#[test]
+fn pin_protects_card_and_escape_dismisses() {
+    let mut f = sample();
+    f.memo
+        .push((Provider::Google, Target::Zh, false, "请读这句话。".into()));
+    click(&mut f, 55., 18.);
+    assert_eq!(f.view, View::Text);
+    assert_eq!(f.body, "请读这句话。");
+    click(&mut f, 295., 24.);
+    assert!(f.pinned);
+    f.signal(Signal::Outside);
+    f.signal(Signal::Show("unrelated".into(), (85, 34), false));
+    assert_eq!(f.body, "请读这句话。");
+    f.signal(Signal::Escape);
+    assert!(f.body.is_empty());
+    assert!(f.memo.is_empty());
+}
+#[test]
+fn results_are_scoped_to_one_request() {
+    let mut f = sample();
+    let old = f.generation;
+    f.selected("fresh".into(), (220, 50), false);
+    f.handle(Message::Done(old, Ok("stale".into())));
+    f.handle(Message::Part(old, "stale".into()));
+    assert!(f.body.is_empty());
+    f.handle(Message::Read(old, Ok("old pixels".into())));
+    assert_eq!(f.source, "fresh");
+    f.handle(Message::Subtitle(
+        f.generation,
+        9,
+        "latest".into(),
+        Ok("新".into()),
+    ));
+    f.handle(Message::Subtitle(
+        f.generation,
+        8,
+        "late".into(),
+        Ok("旧".into()),
+    ));
+    assert_eq!(f.body, "新");
+}
+#[test]
+fn ocr_and_audio_require_separate_actions() {
+    let mut f = sample();
+    f.handle(Message::Read(f.generation, Ok("From an image".into())));
+    assert_eq!(f.view, View::Editor);
+    assert!(!f.working);
+    f.confirm();
+    assert_eq!(f.view, View::Confirm);
+    assert!(!f.ready);
+    click(&mut f, 191., 183.);
+    assert_eq!(f.view, View::Dot);
+}
+#[test]
+fn one_time_direct_translation() {
+    let mut f = sample();
+    f.cfg.deepseek = "fixture".into();
+    f.memo
+        .push((Provider::Google, Target::Zh, false, "常用".into()));
+    f.memo
+        .push((Provider::DeepSeek, Target::Zh, false, "一次".into()));
+    click(&mut f, 52., 18.);
+    click(&mut f, 63., 155.);
+    assert_eq!(f.view, View::Engines);
+    click(&mut f, 53., 198.);
+    assert_eq!(f.body, "一次");
+    assert_eq!(f.cfg.provider, Provider::Google);
+    f.close();
+    assert_eq!(f.active(), Provider::Google);
+}
+#[test]
+fn offline_keeps_explanation_local() {
+    let mut f = sample();
+    f.cfg.provider = Provider::Offline;
+    f.ask(true);
+    assert_eq!(f.view, View::Editor);
+    assert!(!f.working);
+    assert!(f.err.contains("离线"));
+}
