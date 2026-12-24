@@ -31,12 +31,31 @@ unsafe extern "system" fn observe(code: i32, wp: WPARAM, lp: LPARAM) -> LRESULT 
     }
     CallNextHookEx(null_mut(), code, wp, lp)
 }
+struct Press {
+    at: Position,
+    id: u64,
+    on_text: bool,
+    origin: isize,
+}
 #[derive(Default)]
 struct Motion {
     down: bool,
-    held: Option<(Position, u64)>,
+    held: Option<Press>,
     last: Option<(Position, Instant)>,
     transition: Option<Instant>,
+}
+// Sample at the press. Users frequently move the pointer off the text
+// before the UI Automation worker has finished reading the selection.
+fn text_cursor() -> bool {
+    unsafe {
+        let mut cursor = CURSORINFO {
+            cbSize: std::mem::size_of::<CURSORINFO>() as u32,
+            ..std::mem::zeroed()
+        };
+        GetCursorInfo(&mut cursor) != 0
+            && !cursor.hCursor.is_null()
+            && cursor.hCursor == LoadCursorW(null_mut(), IDC_IBEAM)
+    }
 }
 impl Motion {
     fn button(&mut self, event: Button, opts: &Options, inbox: &Inbox, notify: &dyn Fn(Signal)) {
@@ -53,16 +72,26 @@ impl Motion {
         let at = event.at;
         if event.down {
             let id = opts.invalidate();
-            let outside =
-                unsafe { pid(WindowFromPoint(POINT { x: at.0, y: at.1 })) != std::process::id() };
-            if outside {
+            let origin = unsafe { WindowFromPoint(POINT { x: at.0, y: at.1 }) };
+            if unsafe { pid(origin) } != std::process::id() {
                 notify(Signal::Outside);
-                self.held = Some((at, id));
+                self.held = Some(Press {
+                    at,
+                    id,
+                    on_text: text_cursor(),
+                    origin: origin as isize,
+                });
             } else {
                 self.held = None;
                 self.last = None;
             }
-        } else if let Some((first, id)) = self.held.take() {
+        } else if let Some(Press {
+            at: first,
+            id,
+            on_text,
+            origin,
+        }) = self.held.take()
+        {
             if !opts.enabled.load(Ordering::Acquire) || !opts.current(id) {
                 self.last = None;
                 return;
@@ -79,9 +108,11 @@ impl Motion {
             if double || dragged {
                 inbox.submit(Query {
                     window: unsafe { GetForegroundWindow() } as isize,
+                    origin,
                     start: first,
                     point: at,
                     explicit: false,
+                    on_text,
                     id,
                     when: Instant::now(),
                 });
@@ -89,6 +120,9 @@ impl Motion {
         }
     }
 }
+#[cfg(test)]
+mod writer_test;
+
 pub(super) fn start(
     opts: Arc<Options>,
     inbox: Arc<Inbox>,
@@ -135,9 +169,11 @@ pub(super) fn start(
                         let point = crate::desktop::pointer();
                         inbox.submit(Query {
                             window: GetForegroundWindow() as isize,
+                            origin: 0,
                             start: point,
                             point,
                             explicit: true,
+                            on_text: false,
                             id,
                             when: Instant::now(),
                         })

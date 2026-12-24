@@ -1,4 +1,7 @@
-//! One pending gesture, two independent MTA readers. No clipboard or network access.
+//! Gesture detection and UIA reads never touch the clipboard or network.
+//! A compatible app can offer a deferred action without reading any text.
+mod compat;
+pub(crate) use compat::{CopyResult, Source};
 mod gestures;
 use std::{
     sync::{
@@ -25,11 +28,13 @@ pub enum Signal {
     Mic,
     Toggle,
     Show(String, Position, bool, u64),
+    Offer(Source, Position, bool, u64),
     NoSelection(u64),
     Conflict(char),
 }
 pub struct Options {
     pub enabled: AtomicBool,
+    pub compat: AtomicBool,
     pub blocked: RwLock<String>,
     pub busy: AtomicBool,
     pub tray_open: AtomicBool,
@@ -40,6 +45,7 @@ impl Options {
     pub fn create(enabled: bool, blocked: String) -> Arc<Self> {
         Arc::new(Self {
             enabled: AtomicBool::new(enabled),
+            compat: AtomicBool::new(true),
             busy: AtomicBool::new(false),
             tray_open: AtomicBool::new(false),
             tray_esc: AtomicBool::new(false),
@@ -77,30 +83,37 @@ unsafe fn allowed(w: HWND, list: &str) -> bool {
     allowed_process(pid(w), list)
 }
 unsafe fn allowed_process(id: u32, list: &str) -> bool {
+    executable(id).is_some_and(|exe| !exclude(&exe, list))
+}
+unsafe fn executable(id: u32) -> Option<String> {
     if id == 0 || id == std::process::id() {
-        return false;
+        return None;
     }
     let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, id);
     if handle.is_null() {
-        return false;
+        return None;
     }
     let mut path = [0u16; 1024];
     let mut n = path.len() as u32;
     let ok = QueryFullProcessImageNameW(handle, 0, path.as_mut_ptr(), &mut n);
     CloseHandle(handle);
     if ok == 0 || n as usize > path.len() {
-        return false;
+        return None;
     }
     let path = String::from_utf16_lossy(&path[..n as usize]);
-    !exclude(path.rsplit('\\').next().unwrap_or(""), list)
+    Some(path.rsplit('\\').next()?.to_owned())
 }
 
 #[derive(Clone, Copy, Debug)]
 struct Query {
     window: isize,
+    // The control under the initial press can be covered by a popup after
+    // button-up. Only the validated Writer pane uses this hint.
+    origin: isize,
     start: Position,
     point: Position,
     explicit: bool,
+    on_text: bool,
     id: u64,
     when: Instant,
 }
@@ -175,7 +188,13 @@ unsafe fn target_at(win: HWND, pt: Position) -> bool {
     !hit.is_null() && (win == hit || GetAncestor(hit, GA_ROOT) == GetAncestor(win, GA_ROOT))
 }
 
-unsafe fn read(api: &IUIAutomation, q: Query, opts: &Options, index: usize) -> Read {
+unsafe fn read(
+    api: &IUIAutomation,
+    q: Query,
+    opts: &Options,
+    index: usize,
+    standard_selection: &mut bool,
+) -> Read {
     let mut position = q.point;
     if !q.explicit {
         // If the drag ended over a gutter or overlay, retry the original
@@ -222,7 +241,7 @@ unsafe fn read(api: &IUIAutomation, q: Query, opts: &Options, index: usize) -> R
             _ => (),
         }
         if let Ok(pat) = node.GetCurrentPatternAs::<IUIAutomationTextPattern>(UIA_TextPatternId) {
-            if let Some(s) = selected_text(&pat) {
+            if let Some(s) = selected_text(&pat, standard_selection) {
                 return Read::Found(s);
             }
         }
@@ -236,9 +255,13 @@ unsafe fn read(api: &IUIAutomation, q: Query, opts: &Options, index: usize) -> R
     }
     Read::Empty
 }
-unsafe fn selected_text(pat: &IUIAutomationTextPattern) -> Option<String> {
+unsafe fn selected_text(
+    pat: &IUIAutomationTextPattern,
+    standard_selection: &mut bool,
+) -> Option<String> {
     let ranges = pat.GetSelection().ok()?;
     let count = ranges.Length().ok()?;
+    *standard_selection = true;
     if !(1..=20).contains(&count) {
         return None;
     }
@@ -281,6 +304,7 @@ fn worker(opts: Arc<Options>, inbox: Arc<Inbox>, notify: Arc<dyn Fn(Signal) + Sy
             if !valid() || !allowed(win, &opts.blocked.read().unwrap()) {
                 continue;
             }
+            let mut standard_selection = false;
             let result = retry(
                 || valid() && q.when.elapsed() < LIMIT,
                 |ms| {
@@ -297,10 +321,19 @@ fn worker(opts: Arc<Options>, inbox: Arc<Inbox>, notify: Arc<dyn Fn(Signal) + Sy
                     if api.is_none() {
                         api = automation()
                     }
-                    let Some(reader) = api.as_ref() else {
-                        return Read::Empty;
-                    };
-                    read(reader, q, &opts, n)
+                    let result = api.as_ref().map_or(Read::Empty, |reader| {
+                        read(reader, q, &opts, n, &mut standard_selection)
+                    });
+                    if matches!(result, Read::Empty)
+                        && n < 2
+                        && valid()
+                        && opts.compat.load(Ordering::Acquire)
+                    {
+                        if let Some(text) = Source::dragged_writer(q, &opts) {
+                            return Read::Found(text);
+                        }
+                    }
+                    result
                 },
             );
             let late = q.when.elapsed() >= LIMIT;
@@ -313,6 +346,27 @@ fn worker(opts: Arc<Options>, inbox: Arc<Inbox>, notify: Arc<dyn Fn(Signal) + Sy
             match result {
                 Some(Read::Found(s)) if !late => notify(Signal::Show(s, q.point, q.explicit, q.id)),
                 Some(Read::Protected) => (),
+                // Keep the original retry schedule for the fallback toolbar.
+                // Never issue Copy on behalf of a gesture.
+                Some(Read::Empty) if !late && opts.compat.load(Ordering::Acquire) => {
+                    if let Some(source) = Source::detect(q, &opts, standard_selection) {
+                        let text = source.writer_text(&opts);
+                        if !valid()
+                            || !opts.compat.load(Ordering::Acquire)
+                            || GetAsyncKeyState(VK_LBUTTON as i32) < 0
+                            || !source.active(&opts)
+                        {
+                            continue;
+                        }
+                        if let Some(text) = text.filter(|_| q.when.elapsed() < LIMIT) {
+                            notify(Signal::Show(text, q.point, q.explicit, q.id))
+                        } else {
+                            notify(Signal::Offer(source, q.point, q.explicit, q.id))
+                        }
+                    } else if q.explicit {
+                        notify(Signal::NoSelection(q.id))
+                    }
+                }
                 _ if q.explicit => notify(Signal::NoSelection(q.id)),
                 _ => (),
             }
@@ -344,9 +398,11 @@ mod tests {
     fn sample(id: u64) -> Query {
         Query {
             window: 0,
+            origin: 0,
             id,
             when: Instant::now(),
             explicit: false,
+            on_text: true,
             start: (100, 65),
             point: (160, 65),
         }

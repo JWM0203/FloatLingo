@@ -244,6 +244,36 @@ impl Float {
                 p.circle_filled(pos2(x, y), 0.85, MUTED);
             }
         }
+        if self.working {
+            text(p, 31., 19., "正在读取选中文字…", 13., "sans", MINT);
+            if icon(p, 171., 5., "\u{e8bb}", MUTED) {
+                self.opts.invalidate();
+                self.close();
+            }
+            return;
+        }
+        if let Some(source) = self.deferred {
+            // The usual Translate hit area must never trigger a clipboard operation.
+            let first = r(21., 5., 73., 28.);
+            if source.can_capture() {
+                if button(p, first, "框选识别", "sans", 13., MINT, TINT) {
+                    self.pick();
+                    return;
+                }
+            } else if btn(p, first, "手动输入") {
+                self.deferred = None;
+                self.editor();
+                return;
+            }
+            if btn(p, r(96., 5., 74., 28.), "复制取词") {
+                self.fetch_selection(source);
+                return;
+            }
+            if icon(p, 171., 5., "\u{e8bb}", MUTED) {
+                self.close()
+            }
+            return;
+        }
         let main = r(21., 5., 62., 28.);
         fill(p, main, TINT, 7);
         mark(p, 36., 19., 14., MINT);
@@ -546,7 +576,9 @@ impl Float {
         }
     }
     fn editor_panel(&mut self, ui: &mut Ui, p: &Painter) {
-        let heading = if self.scan {
+        let heading = if self.deferred.is_some() {
+            "取词预览"
+        } else if self.scan {
             if self.cfg.gpu {
                 "本机识别  ·  PaddleOCR"
             } else {

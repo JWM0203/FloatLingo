@@ -1,5 +1,46 @@
 # FloatLingo test reports
 
+## 0.1.3 selection compatibility
+
+All 36 default tests passed. Clippy passed with warnings denied. The isolated clipboard test, Writer native document fixture and covered selection test were run separately. The release binary is 4,098,560 bytes.
+
+### WPS Writer mouse tests
+
+Two Windows desktop runs used temporary WPS Writer documents with six paragraphs and six table rows at 110% document zoom and 125% display scaling. Each run used real pointer movements and left-button events to select English and Chinese text, alternating direction without dismissing the previous toolbar. Screenshots confirmed the regular Translate, Explain and Copy controls. The test measured time from button release to the toolbar appearing at the new position.
+
+| Text location | Regular toolbar visible | Median | Range |
+| --- | ---: | ---: | ---: |
+| Paragraphs | 12/12 | 29 ms | 27–123 ms |
+| Table cells | 12/12 | 33 ms | 28–57 ms |
+
+In the second run, all 12 toolbars remained visible after one second. WPS retained focus and the clipboard sequence stayed unchanged. Three table drags ended one character short of the intended range in Writer. Each still produced a toolbar for the actual selection. These checks cover toolbar visibility on this machine. They did not submit text to a translation service.
+
+### Automated and opt-in checks
+
+The headless egui test uses a selectable label like the native MeetingCopilot answer view. Releasing a drag produces no copy. A subsequent Copy event returns only the highlighted substring. The UI state tests cover stale messages, local review and existing profiles. These checks do not exercise a real MeetingCopilot window or a live WPS PDF.
+
+The Windows clipboard test starts a child on a new noninteractive window station, verifies its identity, and uses synthetic text, HTML and bitmap data. It covers restoration, ownerless copies, unrelated owners and timeouts. A simulated publisher offers HTML first, waits 680 ms, then adds Unicode text. The reader must obtain the final text and restore the original HTML and text. It does not send keyboard or mouse input.
+
+```powershell
+cargo test --release --locked selection::compat::clipboard::isolated::clipboard_round_trip -- --ignored --exact --nocapture
+```
+
+The WPS Writer fixture uses two new, unsaved documents in a hidden WPS instance. With WPS Office 12.1.0.30321, the Rust reader returned the selected bilingual passage and the next selection, rejected an empty caret and ignored the old selection when the second tab became active. Focus and the clipboard sequence stayed unchanged. The fixture checks the native document interface and pane matching. It does not automate a foreground drag, button click or translation request. Close Writer before running it.
+
+```powershell
+$built = cargo test --release --locked --no-run --message-format=json | ForEach-Object { $_ | ConvertFrom-Json }
+$exe = $built | Where-Object { $_.profile.test -and $_.target.name -eq 'FloatLingo' -and $_.executable } | Select-Object -Last 1 -ExpandProperty executable
+./tools/test-wps.ps1 -TestBinary $exe
+```
+
+The opt-in foreground test replays mouse-down and mouse-up **inside the gesture handler** against an existing WPS Writer selection. It places a small non-activating test window across both endpoints after the press. On the test machine, the original release-time window lookup rejected the covered table selection. The updated worker delivered the normal toolbar signal in 44 ms. This exercise did not inject mouse input or send a translation request. It does not establish which overlay, if any, was present in an earlier missed gesture.
+
+To repeat it, prepare a non-sensitive, single-line Writer selection. Set `FLOATLINGO_TEST_DRAG` to the decimal editing view HWND followed by the two physical points inside the selection, in the form `HWND,x1,y,x2,y`. Use a 4–500 pixel span from left to right. Run the release test executable with `selection::gestures::writer_test::covered_selection --ignored --exact --nocapture` while Writer has focus. The test checks that both points belong to that view. It never activates or edits the document.
+
+For a full manual check, drag on text in a WPS Writer table. Verify that the standard toolbar opens, that dismissing it leaves the clipboard untouched, and that a subsequent drag uses the latest text. In the fallback toolbar, only the dedicated copy button can issue a single Copy. The WPS polling deadline is 1.5 seconds. Other hosts retain 550 ms.
+
+To check a target app interactively, use a non-sensitive example. Select part of a native answer or a text-based PDF. Dismiss the bar without choosing an action. Check that the clipboard is untouched. Press Ctrl+Alt+T on a custom surface with no standard selection. The shortcut itself must leave the clipboard alone. Choose 复制取词 to preview the substring, then compare the original clipboard formats. Check that 框选识别 launches the local picker without using Copy and that a protected meeting offers manual entry. Repeat with compatibility off and with the application excluded.
+
 ## 0.1.2 tray and settings
 
 Windows 11 x64 at 125% scaling. The release executable was 4,058,112 bytes. All 27 default tests passed. Clippy passed with warnings denied. The six optional integrations were skipped.
@@ -30,13 +71,13 @@ The test checked the foreground window and clipboard sequence number. Both staye
 
 The Windows x64 installer wraps the five portable files unchanged, including the offline installer script and third-party notices. Setup creates a Start menu shortcut. The desktop shortcut is selected by default. The original 0.1.1 ZIP and application tag are unchanged.
 
-On Windows 11, the 1,397,683-byte 0.1.2 installer passed two consecutive installations and an uninstall using the isolated test mode. The test compared all five files with the ZIP, replaced an older copy of the guide, verified both shortcuts and the uninstall record, and checked that an unrelated file survived removal. This run used temporary locations for the shortcuts and a separate test registry key. It did not overwrite a live installation or open a second interactive copy.
+On Windows 11, the 1,409,812-byte 0.1.3 installer passed two consecutive installations and an uninstall using the isolated test mode. The test compared all five files with the ZIP, replaced an older copy of the guide, verified both shortcuts and the uninstall record, and checked that an unrelated file survived removal. This run used temporary locations for the shortcuts and a separate test registry key. It did not overwrite a live installation or open a second interactive copy.
 
 To reproduce, place the official portable ZIP in `dist`, use PowerShell 7 with NSIS 3 on PATH, and run the commands below. Alternatively, supply `-MakeNSIS` with the full path to `makensis.exe`. The installer checksum can vary with build time and compiler.
 
 ```powershell
-./tools/build-installer.ps1 -ExpectedSha256 628a49f1f1f97fb5a86ddc5dd958591bbe46239a6b3649f73a97ea1fc81036e0
-./tools/test-installer.ps1 -PackageDirectory ./dist/windows-0.1.2
+./tools/build-installer.ps1 -ExpectedSha256 0f716bb6e20c43b351df3f0da21e2df005d30b10c062b2a468b2744796dd0378
+./tools/test-installer.ps1 -PackageDirectory ./dist/windows-0.1.3
 ```
 
 The test uses `/S /SMOKE` with a unique temp directory and `HKCU\Software\FloatLingo.InstallerTest`. Run only one packaging test at a time. Add `-TestWindow` after closing other FloatLingo instances to run the UI checks with a disposable profile.
@@ -72,7 +113,7 @@ cargo build --locked --release
 pwsh -NoProfile -File tools/smoke.ps1 -Binary .\target\release\FloatLingo.exe
 ```
 
-For the six opt-in integration tests, configure the services in the app, install the optional [local models](MODELS.md), and install the Microsoft Zira Desktop English voice. Generate a synthetic image and speech file in a fresh directory. The following command makes real network requests and can incur charges. Supply synthetic fixtures only.
+For the six opt-in device and provider tests, configure the services in the app, install the optional [local models](MODELS.md), and install the Microsoft Zira Desktop English voice. Generate a synthetic image and speech file in a fresh directory. The following command makes real network requests and can incur charges. Supply synthetic fixtures only.
 
 ```powershell
 $fixtures = Join-Path $env:TEMP ([guid]::NewGuid().ToString('N'))

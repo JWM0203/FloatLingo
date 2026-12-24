@@ -189,22 +189,22 @@ impl Float {
                 }
             }
             1 => {
-                toggle(p, 93., "选中文字时显示工具条", &mut draft.auto);
+                toggle(p, 88., "选中文字时显示工具条", &mut draft.auto);
                 field(
                     ui,
                     p,
-                    132.,
+                    124.,
                     "忽略这些应用，用逗号分隔",
                     &mut draft.exclude,
                     false,
                     "如 private.exe",
                 );
-                toggle(p, 197., "使用本机 GPU 识别截图", &mut draft.gpu);
+                toggle(p, 187., "使用本机 GPU 识别截图", &mut draft.gpu);
                 if draft.gpu {
                     field(
                         ui,
                         p,
-                        232.,
+                        220.,
                         "PaddleOCR 所在的 Conda 环境",
                         &mut draft.ocr_env,
                         false,
@@ -213,13 +213,19 @@ impl Float {
                 } else {
                     wrap(
                         p,
-                        r(19., 237., 331., 47.),
+                        r(19., 222., 331., 47.),
                         "目前使用 Windows OCR。截图留在本机，点翻译后才会提交识别出的文字。",
                         13.,
                         MUTED,
                     )
                 }
-                wrap(p,r(19.,299.,333.,46.),"Ctrl + Alt + T   划词翻译          Ctrl + Alt + Q   截图\nCtrl + Alt + L   字幕开关          Ctrl + Alt + H   隐藏",12.5,FG);
+                toggle(
+                    p,
+                    278.,
+                    "兼容取词（仅点「复制取词」时复制）",
+                    &mut draft.compat_copy,
+                );
+                wrap(p,r(19.,312.,333.,36.),"Ctrl + Alt + T   划词翻译          Ctrl + Alt + Q   截图\nCtrl + Alt + L   字幕开关          Ctrl + Alt + H   隐藏",12.5,FG);
             }
             _ => {
                 field(

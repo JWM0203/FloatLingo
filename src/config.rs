@@ -41,6 +41,7 @@ pub struct Settings {
     pub speech_url: String,
     pub gpu: bool,
     pub auto: bool,
+    pub compat_copy: bool,
     pub exclude: String,
     pub ocr_env: String,
 }
@@ -56,6 +57,7 @@ impl Default for Settings {
             speech_url: String::new(),
             gpu: false,
             auto: true,
+            compat_copy: true,
             exclude: "KeePass.exe, 1Password.exe, Bitwarden.exe".into(),
             ocr_env: "paddleocr".into(),
         }

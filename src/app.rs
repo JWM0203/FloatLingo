@@ -10,7 +10,7 @@ use crate::{
     config::{Provider, Settings},
     desktop::{self, Place},
     ocr,
-    selection::{self, Signal},
+    selection::{self, CopyResult, Signal},
     style::*,
     translate::{self, Target},
     tray::{self, Action},
@@ -67,6 +67,7 @@ pub enum Message {
     TrayOpened,
     Command(Action),
     Input(Signal),
+    Copied(u64, u64, CopyResult),
     Part(u64, String),
     Done(u64, Result<String, String>),
     Area(u64, Result<Option<image::RgbaImage>, String>),
@@ -107,6 +108,7 @@ pub struct Float {
     conflicts: String,
     generation: u64,
     cancel: Arc<AtomicBool>,
+    deferred: Option<selection::Source>,
     source: String,
     body: String,
     err: String,
@@ -166,6 +168,7 @@ impl Float {
             conflicts: String::new(),
             generation: 0,
             cancel: Arc::new(AtomicBool::new(false)),
+            deferred: None,
             source: String::new(),
             body: String::new(),
             err: String::new(),
@@ -203,6 +206,9 @@ impl Float {
     }
     fn goto(&mut self, v: View) {
         self.view = v;
+        self.opts
+            .compat
+            .store(self.cfg.compat_copy, Ordering::Release);
         self.deadline = (v == View::Bar).then(|| Instant::now() + Duration::from_secs(10));
         self.opts.busy.store(
             matches!(
@@ -237,6 +243,7 @@ impl Float {
         self.scan = false;
         self.expanded = false;
         self.copied = 0.;
+        self.deferred = None;
         self.source.clear();
         self.body.clear();
         self.err.clear();
@@ -267,6 +274,39 @@ impl Float {
         } else {
             self.position = Place::Toolbar(at);
             self.goto(View::Bar)
+        }
+    }
+    // Only the dedicated compatibility button reaches this method.
+    // The ordinary toolbar and the selection hotkey never issue Copy.
+    fn fetch_selection(&mut self, source: selection::Source) {
+        let id = self.opts.invalidate();
+        let generation = self.generation;
+        let opts = self.opts.clone();
+        let tx = self.tx.clone();
+        self.working = true;
+        thread::spawn(move || {
+            let result = source.copy_for_review(&opts, id);
+            tx.send(Message::Copied(generation, id, result));
+        });
+    }
+
+    fn after_copy(&mut self, id: u64, result: CopyResult) {
+        self.working = false;
+        if !self.opts.current(id) {
+            self.close();
+            return;
+        }
+        match result {
+            CopyResult::Cancelled => self.close(),
+            CopyResult::Failed(error) => {
+                self.err = error.into();
+                self.editor();
+            }
+            CopyResult::Review(text) => {
+                self.source = text;
+                self.lang = Target::guess(&self.source);
+                self.editor();
+            }
         }
     }
     fn ask(&mut self, explain: bool) {
@@ -500,6 +540,17 @@ impl Float {
             {
                 self.selected(text, at, explicit)
             }
+            Signal::Offer(source, at, explicit, id)
+                if self.cfg.compat_copy
+                    && self.opts.current(id)
+                    && (explicit
+                        || (!self.pinned && self.cfg.auto && self.view != View::Hidden)) =>
+            {
+                self.reset();
+                self.deferred = Some(source);
+                self.position = Place::Toolbar(at);
+                self.goto(View::Bar);
+            }
             Signal::NoSelection(id) if self.opts.current(id) => {
                 self.reset();
                 self.err = "未读到选区，可粘贴原文或改用截图。".into();
@@ -515,6 +566,11 @@ impl Float {
             TrayOpened if matches!(self.view, View::Menu | View::Tools | View::Bar) => self.close(),
             Command(action) => self.command(action),
             Input(s) => self.signal(s),
+            Copied(generation, id, result)
+                if generation == self.generation && self.view == View::Bar && self.working =>
+            {
+                self.after_copy(id, result);
+            }
             Part(id, s) if self.generation == id && self.working => self.body.push_str(&s),
             Done(id, res) if self.generation == id => {
                 self.working = false;
