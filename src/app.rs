@@ -252,10 +252,11 @@ impl Float {
         self.reset();
         self.source = text;
         self.lang = Target::guess(&self.source);
-        self.position = Place::Near(at);
         if explicit {
+            self.position = Place::Near(at);
             self.ask(false)
         } else {
+            self.position = Place::Toolbar(at);
             self.goto(View::Bar)
         }
     }
@@ -416,12 +417,14 @@ impl Float {
             }
             Signal::Shot => self.pick(),
             Signal::Mic => self.confirm(),
-            Signal::Show(text, at, explicit)
-                if explicit || (!self.pinned && self.cfg.auto && self.view != View::Hidden) =>
+            Signal::Show(text, at, explicit, id)
+                if self.opts.current(id)
+                    && (explicit
+                        || (!self.pinned && self.cfg.auto && self.view != View::Hidden)) =>
             {
                 self.selected(text, at, explicit)
             }
-            Signal::NoSelection => {
+            Signal::NoSelection(id) if self.opts.current(id) => {
                 self.reset();
                 self.err = "未读到选区，可粘贴原文或改用截图。".into();
                 self.editor()

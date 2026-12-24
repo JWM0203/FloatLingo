@@ -55,7 +55,7 @@ fn pin_protects_card_and_escape_dismisses() {
     click(&mut f, 295., 24.);
     assert!(f.pinned);
     f.signal(Signal::Outside);
-    f.signal(Signal::Show("unrelated".into(), (85, 34), false));
+    f.signal(Signal::Show("unrelated".into(), (85, 34), false, 0));
     assert_eq!(f.body, "请读这句话。");
     f.signal(Signal::Escape);
     assert!(f.body.is_empty());
@@ -122,4 +122,42 @@ fn offline_keeps_explanation_local() {
     assert_eq!(f.view, View::Editor);
     assert!(!f.working);
     assert!(f.err.contains("离线"));
+}
+#[test]
+fn consecutive_drags_replace_the_bar_without_sending_text() {
+    let mut f = sample();
+    for n in 0..100 {
+        let id = f.opts.invalidate();
+        f.signal(Signal::Outside);
+        let at = (180 + n * 2, 200 + n);
+        let text = format!("sentence {n}");
+        f.signal(Signal::Show(text.clone(), at, false, id));
+        assert_eq!(f.view, View::Bar);
+        assert_eq!(f.source, text);
+        assert!(matches!(f.position, Place::Toolbar(pos) if pos == at));
+        assert!(!f.working);
+        assert!(f.memo.is_empty());
+        assert!(f.rx.try_recv().is_err());
+        if n > 0 {
+            f.handle(Message::Input(Signal::Show(
+                "old".into(),
+                (0, 0),
+                false,
+                id - 1,
+            )));
+            f.handle(Message::Input(Signal::NoSelection(id - 1)));
+            assert_eq!(f.view, View::Bar);
+            assert_eq!(f.source, text);
+        }
+    }
+    f.opts.invalidate();
+    f.signal(Signal::Outside);
+    f.handle(Message::Input(Signal::Show(
+        "late".into(),
+        (0, 0),
+        false,
+        100,
+    )));
+    assert_eq!(f.view, View::Dot);
+    assert!(f.source.is_empty());
 }

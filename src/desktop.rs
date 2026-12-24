@@ -36,7 +36,22 @@ pub enum Place {
     Initial,
     At(Position),
     Near(Position),
+    Toolbar(Position),
     Keep,
+}
+
+// Keep the next line available for another selection. At the top edge,
+// move to the side as well as below, away from the next drag's origin.
+fn toolbar_origin((x, y): Position, w: i32, h: i32, scale: f32, work: RECT) -> Position {
+    let gap = (14. * scale).round() as i32;
+    let above = y - h - gap;
+    if above >= work.top {
+        (x - (30. * scale) as i32, above)
+    } else if x + gap + w <= work.right {
+        (x + gap, y + gap)
+    } else {
+        (x - gap - w, y + gap)
+    }
 }
 pub fn location(frame: &winit::window::Window) -> Option<Position> {
     let RawWindowHandle::Win32(native) = frame.window_handle().ok()?.as_raw() else {
@@ -80,7 +95,7 @@ pub fn fit(
         if GetWindowRect(hwnd, &mut rect) == 0
             || GetMonitorInfoW(
                 match place {
-                    Place::At((x, y)) | Place::Near((x, y)) => {
+                    Place::At((x, y)) | Place::Near((x, y)) | Place::Toolbar((x, y)) => {
                         MonitorFromPoint(POINT { x, y }, MONITOR_DEFAULTTONEAREST)
                     }
                     _ => MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST),
@@ -92,8 +107,10 @@ pub fn fit(
         }
         let work = mon.rcWork;
         let (x, y) = match place {
-            Place::Near((cx, cy)) | Place::At((cx, cy)) => {
-                let (x, y) = if matches!(place, Place::Near(_)) {
+            Place::Near((cx, cy)) | Place::At((cx, cy)) | Place::Toolbar((cx, cy)) => {
+                let (x, y) = if matches!(place, Place::Toolbar(_)) {
+                    toolbar_origin((cx, cy), w, h, scale, work)
+                } else if matches!(place, Place::Near(_)) {
                     let space = (14. * scale) as i32;
                     (
                         cx - (30. * scale) as i32,
@@ -142,6 +159,29 @@ pub fn fit(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn toolbar_leaves_the_next_line_free_even_at_the_top_edge() {
+        let work = RECT {
+            left: -1600,
+            top: 25,
+            right: 0,
+            bottom: 860,
+        };
+        for scale in [1.0, 1.25, 2.0] {
+            let (w, h) = (
+                (202.0_f32 * scale).round() as i32,
+                (38.0_f32 * scale).round() as i32,
+            );
+            for (cx, cy) in [(-800, 360), (-1200, 34), (-45, 40)] {
+                let (x, y) = toolbar_origin((cx, cy), w, h, scale, work);
+                assert!(y >= work.top);
+                assert!(y + h < cy || x > cx || x + w < cx);
+                if cy == 360 {
+                    assert!(y + h < cy);
+                }
+            }
+        }
+    }
     #[test]
     fn keeps_near_edge_and_clamps_to_the_work_area() {
         let work = RECT {

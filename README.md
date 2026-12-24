@@ -4,13 +4,13 @@
 
 **A tiny Windows translator that opens right beside your selection.**
 
-[![Windows x64](https://img.shields.io/badge/Windows-x64-17685a?style=flat-square)](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.0/FloatLingo-0.1.0-windows-x64.zip)
+[![Windows x64](https://img.shields.io/badge/Windows-x64-17685a?style=flat-square)](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.1/FloatLingo-0.1.1-windows-x64.zip)
 [![Rust](https://img.shields.io/badge/Rust-native-222d2a?style=flat-square&logo=rust)](Cargo.toml)
 [![Latest release](https://img.shields.io/github/v/release/JWM0203/FloatLingo?style=flat-square&color=167d66)](https://github.com/JWM0203/FloatLingo/releases/latest)
 [![GitHub stars](https://img.shields.io/github/stars/JWM0203/FloatLingo?style=flat-square&logo=github&color=297c71)](https://github.com/JWM0203/FloatLingo/stargazers)
 [![MIT](https://img.shields.io/badge/license-MIT-25815f?style=flat-square)](LICENSE)
 
-[简体中文](README.zh-CN.md) · [Download for Windows](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.0/FloatLingo-0.1.0-windows-x64.zip) · [Release notes](https://github.com/JWM0203/FloatLingo/releases/tag/v0.1.0) · [SHA-256](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.0/SHA256SUMS.txt) · [Test report](docs/TESTING.md)
+[简体中文](README.zh-CN.md) · [Download for Windows](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.1/FloatLingo-0.1.1-windows-x64.zip) · [Release notes](https://github.com/JWM0203/FloatLingo/releases/tag/v0.1.1) · [SHA-256](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.1/SHA256SUMS.txt) · [Test report](docs/TESTING.md)
 
 [![Watch FloatLingo in action, 24 seconds](docs/media/cover-en.png)](docs/media/FloatLingo-0.1.0-en.mp4)
 
@@ -19,7 +19,7 @@
 </div>
 ## Your first translation
 
-[Download the Windows x64 ZIP](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.0/FloatLingo-0.1.0-windows-x64.zip), extract it, and run **FloatLingo.exe**. A 40-pixel floating button appears on the right. Drag it anywhere. The desktop app is native Rust, with a Simplified Chinese interface. Use Windows 11 with Chinese display fonts installed.
+[Download the Windows x64 ZIP](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.1/FloatLingo-0.1.1-windows-x64.zip), extract it, and run **FloatLingo.exe**. A 40-pixel floating button appears on the right. Drag it anywhere. The desktop app is native Rust, with a Simplified Chinese interface. Use Windows 11 with Chinese display fonts installed.
 
 Try selecting this line in a browser or document reader.
 
@@ -29,13 +29,13 @@ Try selecting this line in a browser or document reader.
 | --- | --- | --- |
 | <img src="docs/media/selection.png" width="210" alt="Selection toolbar"> | <img src="docs/media/translation.png" width="340" alt="Translation card"> | <img src="docs/media/explain.png" width="340" alt="DeepSeek explanation"> |
 
-Selecting text reveals the toolbar. Your selection stays on your PC until you choose an action. Click **翻译** for a translation or **解释** for an explanation in Chinese. The original application keeps focus. Click elsewhere to dismiss the card.
+Select a phrase to bring up the toolbar above it. To skip a phrase, just select another one. The toolbar follows the latest selection and leaves the next line free when there is space above. Your selection stays on your PC until you choose an action. Click **翻译** for a translation or **解释** for an explanation in Chinese. The original application keeps focus. Click elsewhere to dismiss the card.
 
 - Click the gray source line to expand it. Use the pin to keep the card visible, the arrows to change the target language, and **复制译文** to copy.
 - Click the engine name to retranslate this passage once. Your usual engine stays selected for the next passage. Switching back to a result reuses it until you close the card.
 - Click the floating button for manual input, screenshot OCR or captions. Right-click for settings, pause, hide or quit. Launch the app again to bring it back.
 
-The portable build is unsigned. Compare `Get-FileHash` against the [published checksums](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.0/SHA256SUMS.txt) or build from source. The clips show actual app windows composited over sample pages. The caption demo uses synthesized speech.
+The portable build is unsigned. Compare `Get-FileHash` against the [published checksums](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.1/SHA256SUMS.txt) or build from source. The 0.1.0 clips show actual app windows composited over sample pages. In 0.1.1 the selection toolbar normally opens above the line. The caption demo uses synthesized speech.
 
 ## Shortcuts
 
@@ -48,7 +48,7 @@ The portable build is unsigned. Compare `Get-FileHash` against the [published ch
 | `Ctrl + Enter` | Translate from the editor. |
 | `Esc` | Dismiss, cancel a capture or stop captions. |
 
-The app reads selections through Windows UI Automation. Compatibility depends on the host exposing a text selection. Scans, custom controls and elevated windows may not do so. Try pasting text manually or use OCR where screen capture is allowed. Add process names to the exclusion list under **划词与截图**. Shortcut conflicts appear at the bottom of settings.
+FloatLingo uses left-button presses and releases to detect a drag or double-click, then reads the selection through Windows UI Automation. It does not save a mouse or selection history. Compatibility depends on the host exposing a text selection. Scans, custom controls and elevated windows may not do so. Try pasting text manually or use OCR where screen capture is allowed. Add process names to the exclusion list under **划词与截图**. Shortcut conflicts appear at the bottom of settings.
 
 ## Choose a translator
 
@@ -84,7 +84,7 @@ Python is only needed for optional local models. GPU OCR and offline translation
 
 ## Size and privacy
 
-The 0.1.0 Windows binary measures **3.85 MiB**. We measured a **13.3 MiB working set** with only the idle floating button visible on one Windows 11 machine. This excludes optional workers. See the [test report](docs/TESTING.md) for measurements, scope and limitations.
+The 0.1.1 Windows binary measures **3.85 MiB**. After repeated selections in Chrome and a WPF text box, the app used a **working set of about 19 MiB** on one Windows 11 machine. This excludes optional workers. See the [test report](docs/TESTING.md) for measurements, scope and limitations.
 
 Settings live in `%APPDATA%\FloatLingo\settings.dpapi`, protected by Windows DPAPI for the current user. FloatLingo does not keep a disk history of translations, screenshots or audio. Online services may retain data under their own terms. Use local translation for sensitive text. The automatic toolbar does not simulate Copy or replace your clipboard.
 

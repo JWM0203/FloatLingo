@@ -1,6 +1,22 @@
-# FloatLingo 0.1.0 test report
+# FloatLingo test reports
 
-## Scope
+## 0.1.1 selection regression tests
+
+Windows 11 x64, 125% scaling. The release build was 4,034,048 bytes. All 24 default tests passed and Clippy passed with warnings denied. The six optional integrations from 0.1.0 were outside this test run. The interactive tests used a local synthetic page in a fresh Chrome profile and a separate WPF text box. No translation or explanation button was pressed.
+
+| Interaction | Observed behavior in the running build |
+| --- | --- |
+| Drag across different words in a WPF text box | 10 of 10 toolbars appeared 25–33 ms after release. |
+| Move the pointer away immediately after releasing the button in Chrome | 12 of 12 toolbars stayed at the release point. The first appeared after 64 ms and subsequent ones after 25–31 ms. |
+| Select short words at the same horizontal position on successive lines | 8 of 8 selections succeeded. The old below-selection position had intercepted the start of the second drag. |
+| Expose the WPF selection only after a 127 ms timer fires | 8 of 8 toolbars appeared after 208–212 ms. |
+| Start another drag before the delayed selection becomes available | Four groups of five drags produced exactly four toolbars, each at the final release point. |
+| Cancel a delayed selection by clicking outside the toolbar | No late toolbar in three trials. |
+| Alternate double-clicks and triple-clicks in Chrome | All five nonblank selections showed the bar. The whitespace-only selection did not. |
+
+The test checked the foreground window and clipboard sequence number. Both stayed unchanged during selection. Timings measure from the injected button release until the app window reached toolbar size, sampled every 4 ms. With the toolbar dismissed after the selection checks, the same process had an 18.7 MiB working set and 5.1 MiB in private bytes. These measurements on one machine do not cover every UI Automation provider or a long-running memory test.
+
+## 0.1.0 scope and results
 
 Windows 11 x64 build 22631, 125% display scaling, Rust 1.95.0 MSVC and an NVIDIA GeForce RTX 5070 Ti Laptop GPU. Figures below are snapshots from one machine.
 
@@ -55,3 +71,5 @@ cargo run --locked --release --features showcase -- --showcase
 3. Change the default translator to offline. Repeat with the network unavailable and confirm the explanation action is disabled.
 4. Press Ctrl+Alt+Q, cancel, and then repeat with an image. Check the editable review step before submitting.
 5. Use the caption confirmation card only with consent. Stop via the button or Ctrl+Alt+L and verify capture ends.
+6. Without choosing any toolbar action, select several words on consecutive lines. Move the pointer away immediately after every release. Check that the bar stays near the release point, leaves the next line available and follows the most recent selection. Repeat at the top of a monitor.
+7. On a slow document, drag several times before releasing on the last word. Dismiss it by clicking elsewhere. No superseded result should appear. Repeat using Escape to cancel.

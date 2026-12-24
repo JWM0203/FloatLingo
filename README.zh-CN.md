@@ -4,13 +4,13 @@
 
 **划词后点一下，译文就在原文旁边。**
 
-[![Windows x64](https://img.shields.io/badge/Windows-x64-17685a?style=flat-square)](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.0/FloatLingo-0.1.0-windows-x64.zip)
+[![Windows x64](https://img.shields.io/badge/Windows-x64-17685a?style=flat-square)](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.1/FloatLingo-0.1.1-windows-x64.zip)
 [![Rust](https://img.shields.io/badge/Rust-native-222d2a?style=flat-square&logo=rust)](Cargo.toml)
 [![Latest release](https://img.shields.io/github/v/release/JWM0203/FloatLingo?style=flat-square&color=167d66)](https://github.com/JWM0203/FloatLingo/releases/latest)
 [![GitHub stars](https://img.shields.io/github/stars/JWM0203/FloatLingo?style=flat-square&logo=github&color=297c71)](https://github.com/JWM0203/FloatLingo/stargazers)
 [![MIT](https://img.shields.io/badge/license-MIT-25815f?style=flat-square)](LICENSE)
 
-[English](README.md) · [下载 Windows 便携版](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.0/FloatLingo-0.1.0-windows-x64.zip) · [版本说明](https://github.com/JWM0203/FloatLingo/releases/tag/v0.1.0) · [SHA-256](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.0/SHA256SUMS.txt) · [测试记录](docs/TESTING.md)
+[English](README.md) · [下载 Windows 便携版](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.1/FloatLingo-0.1.1-windows-x64.zip) · [版本说明](https://github.com/JWM0203/FloatLingo/releases/tag/v0.1.1) · [SHA-256](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.1/SHA256SUMS.txt) · [测试记录](docs/TESTING.md)
 
 [![观看浮译演示，24 秒](docs/media/cover-zh-CN.png)](docs/media/FloatLingo-0.1.0-zh-CN.mp4)
 
@@ -18,8 +18,8 @@
 
 </div>
 ## 开始用
-　　**下载并解压 [Windows x64 便携包](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.0/FloatLingo-0.1.0-windows-x64.zip)，双击 `FloatLingo.exe`。** 屏幕右侧会出现一个可拖动的圆钮。普通翻译、Windows 截图识别和云端字幕都由 Rust 桌面程序完成，无需安装 Python。界面使用简体中文，建议使用带中文显示字体的 Windows 11。<br>
-　　在文档或网页上选中一句英文。小工具条出现后，点「翻译」看中文，点「解释」看含义，继续操作原文就能收起它。选中文字本身不会发送请求，也不会替换剪贴板。可以先试选下面这句话。
+　　**下载并解压 [Windows x64 便携包](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.1/FloatLingo-0.1.1-windows-x64.zip)，双击 `FloatLingo.exe`。** 屏幕右侧会出现一个可拖动的圆钮。普通翻译、Windows 截图识别和云端字幕都由 Rust 桌面程序完成，无需安装 Python。界面使用简体中文，建议使用带中文显示字体的 Windows 11。<br>
+　　在文档或网页上选中一句英文，点「翻译」看中文，点「解释」看含义。想跳过这句时，直接划下一句就行。工具条会跟随最后一次选区，优先显示在鼠标松开位置的上方，给下一行留出空间。只划词不会发送请求，也不会覆盖剪贴板。可以先试选下面这句话。
 
 > A good translation preserves the tone and meaning of the original text.
 
@@ -40,7 +40,7 @@
 | `Ctrl + Enter` | 在输入框里提交翻译 |
 | `Esc` | 取消截图、收起浮窗或停止字幕 |
 
-　　自动划词使用 Windows UI Automation。网页、文档、PDF 阅读器是否可用取决于应用有没有提供可读的文本选区。扫描件、受保护区域和部分自绘控件可能无法读取。可以手动粘贴有权使用的文字，或对允许截取的区域使用截图。设置中可按进程名排除应用。快捷键被占用时，设置底部会显示提示。
+　　浮译通过鼠标左键的按下和松开识别拖选与双击，通过 Windows UI Automation 读取选区，不保存鼠标轨迹或选区历史。网页、文档、PDF 阅读器是否可用取决于应用有没有提供可读的文本选区。扫描件、受保护区域和部分自绘控件可能无法读取。可以手动粘贴有权使用的文字，或对允许截取的区域使用截图。设置中可按进程名排除应用。快捷键被占用时，设置底部会显示提示。
 ## 日常翻译与解释
 　　右键圆钮进入「设置与快捷键」。建议日常使用有道或 Google，把 DeepSeek 留给解释和需要对照的句子。应用没有内置任何人的 API 密钥，在线服务可能计费。
 
@@ -67,7 +67,7 @@ py -3.13 tools/install_offline.py
 ```
 　　离线翻译与 GPU 识别各自按需启动，空闲约五分钟后释放模型进程。便携包不包含模型、Python、Electron 或浏览器内核。
 ## 性能、隐私与测试
-　　0.1.0 的 x64 程序约 **3.85 MiB**。一台 Windows 11 测试机只显示圆钮时，工作集约 **13.3 MiB**。这些数字不包含可选的模型进程。演示将程序实际渲染的窗口放在示例页面上，字幕输入使用合成语音。测试环境、未覆盖项目和复现方法见[测试记录](docs/TESTING.md)。<br>
+　　0.1.1 的 x64 程序约 **3.85 MiB**。在一台 Windows 11 测试机上，用 Chrome 和 WPF 文本框连续划词后，程序工作集约 **19 MiB**，不含可选的模型进程。演示视频沿用 0.1.0 的实际窗口，工具条位置与新版略有不同，字幕输入使用合成语音。测试环境、未覆盖项目和复现方法见[测试记录](docs/TESTING.md)。<br>
 　　设置保存在 `%APPDATA%\FloatLingo\settings.dpapi`，由当前 Windows 用户的 DPAPI 保护。应用不写翻译历史、截图或录音文件。服务商可能依据各自条款处理请求，敏感文字建议使用本机离线翻译。退出后删除便携目录即可移除程序，另行删除上述用户目录会清除本工具的设置与离线包。外部 Conda 环境不受影响。
 ## 源码与许可
 　　在 Windows x64 上使用 Rust MSVC 工具链、Visual Studio C++ 生成工具和 Windows SDK。以下命令只运行普通测试，无需 API 密钥。

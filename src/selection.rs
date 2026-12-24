@@ -1,14 +1,17 @@
-//! UIA runs on a separate MTA. A gesture never sends a request, presses Ctrl+C or changes the clipboard.
+//! One pending gesture, two independent MTA readers. No clipboard or network access.
+mod gestures;
 use std::{
-    ptr::null_mut,
     sync::{
-        atomic::{AtomicBool, Ordering},
-        mpsc, Arc, RwLock,
+        atomic::{AtomicBool, AtomicU64, Ordering},
+        Arc, Condvar, Mutex, RwLock,
     },
     thread,
     time::{Duration, Instant},
 };
-use windows::Win32::{Foundation::POINT as UPoint, System::Com::*, UI::Accessibility::*};
+use windows::{
+    core::Interface,
+    Win32::{Foundation::POINT as UPoint, System::Com::*, UI::Accessibility::*},
+};
 use windows_sys::Win32::{
     Foundation::*,
     System::Threading::*,
@@ -21,14 +24,15 @@ pub enum Signal {
     Shot,
     Mic,
     Toggle,
-    Show(String, Position, bool),
-    NoSelection,
+    Show(String, Position, bool, u64),
+    NoSelection(u64),
     Conflict(char),
 }
 pub struct Options {
     pub enabled: AtomicBool,
     pub blocked: RwLock<String>,
     pub busy: AtomicBool,
+    revision: AtomicU64,
 }
 impl Options {
     pub fn create(enabled: bool, blocked: String) -> Arc<Self> {
@@ -36,7 +40,21 @@ impl Options {
             enabled: AtomicBool::new(enabled),
             busy: AtomicBool::new(false),
             blocked: RwLock::new(blocked),
+            revision: AtomicU64::new(0),
         })
+    }
+    // Advance at pointer-down, not just after a successful read. A simple
+    // click or Escape must also prevent an old request reopening the bar.
+    pub(crate) fn invalidate(&self) -> u64 {
+        self.revision.fetch_add(1, Ordering::AcqRel).wrapping_add(1)
+    }
+    pub fn current(&self, id: u64) -> bool {
+        self.revision.load(Ordering::Acquire) == id
+    }
+    fn accepts(&self, q: Query) -> bool {
+        self.current(q.id)
+            && !self.busy.load(Ordering::Acquire)
+            && (q.explicit || self.enabled.load(Ordering::Acquire))
     }
 }
 fn exclude(exe: &str, list: &str) -> bool {
@@ -51,7 +69,9 @@ unsafe fn pid(hwnd: HWND) -> u32 {
     id
 }
 unsafe fn allowed(w: HWND, list: &str) -> bool {
-    let id = pid(w);
+    allowed_process(pid(w), list)
+}
+unsafe fn allowed_process(id: u32, list: &str) -> bool {
     if id == 0 || id == std::process::id() {
         return false;
     }
@@ -63,215 +83,247 @@ unsafe fn allowed(w: HWND, list: &str) -> bool {
     let mut n = path.len() as u32;
     let ok = QueryFullProcessImageNameW(handle, 0, path.as_mut_ptr(), &mut n);
     CloseHandle(handle);
-    let path = String::from_utf16_lossy(&path[..n as usize]);
-    ok != 0 && !exclude(path.rsplit('\\').next().unwrap_or(""), list)
-}
-unsafe fn read(uia: &IUIAutomation, point: Position, explicit: bool) -> Option<String> {
-    let target = if explicit {
-        uia.GetFocusedElement().ok()
-    } else {
-        uia.ElementFromPoint(UPoint {
-            x: point.0,
-            y: point.1,
-        })
-        .ok()
-    };
-    let walker = uia.RawViewWalker().ok()?;
-    if let Some(mut node) = target {
-        for _ in 0..9 {
-            if node
-                .CurrentIsPassword()
-                .map(|v| v.as_bool())
-                .unwrap_or(true)
-            {
-                return None;
-            }
-            if let Ok(pat) = node.GetCurrentPatternAs::<IUIAutomationTextPattern>(UIA_TextPatternId)
-            {
-                if let Ok(ranges) = pat.GetSelection() {
-                    let mut sections = Vec::new();
-                    let count = ranges.Length().ok()?;
-                    if count > 20 {
-                        return None;
-                    }
-                    let mut available = 6001;
-                    for i in 0..count {
-                        let span = ranges.GetElement(i).ok()?;
-                        if span
-                            .CompareEndpoints(
-                                TextPatternRangeEndpoint_Start,
-                                &span,
-                                TextPatternRangeEndpoint_End,
-                            )
-                            .ok()?
-                            == 0
-                        {
-                            continue;
-                        }
-                        let s = span.GetText(available * 2).ok()?.to_string();
-                        let s = s.trim();
-                        if s.is_empty() {
-                            continue;
-                        }
-                        available -= s.chars().count() as i32;
-                        if available <= 0 {
-                            return None;
-                        }
-                        sections.push(s.to_owned());
-                    }
-                    if !sections.is_empty() {
-                        return Some(sections.join("\n"));
-                    }
-                }
-            }
-            let Ok(parent) = walker.GetParentElement(&node) else {
-                break;
-            };
-            node = parent;
-        }
+    if ok == 0 || n as usize > path.len() {
+        return false;
     }
-    None
+    let path = String::from_utf16_lossy(&path[..n as usize]);
+    !exclude(path.rsplit('\\').next().unwrap_or(""), list)
 }
-#[derive(Clone, Copy)]
+
+#[derive(Clone, Copy, Debug)]
 struct Query {
     window: isize,
+    start: Position,
     point: Position,
     explicit: bool,
+    id: u64,
     when: Instant,
 }
-fn gesture(a: Position, b: Position, threshold: i32) -> bool {
-    (a.0 - b.0).abs() >= threshold || (a.1 - b.1).abs() >= threshold
+// Overwrite pending work instead of dropping the most recent mouse-up
+// while a provider in another process is busy.
+#[derive(Default)]
+struct Inbox {
+    next: Mutex<Option<Query>>,
+    available: Condvar,
 }
-pub fn listen(opts: Arc<Options>, notify: impl Fn(Signal) + Sync + Send + 'static) {
-    let notify = Arc::new(notify);
-    let deliver = notify.clone();
-    let flags = opts.clone();
-    let (tx, rx) = mpsc::sync_channel::<Query>(1);
+impl Inbox {
+    fn submit(&self, q: Query) {
+        *self.next.lock().unwrap() = Some(q);
+        self.available.notify_one();
+    }
+    fn take(&self) -> Query {
+        let lock = self.next.lock().unwrap();
+        self.available
+            .wait_while(lock, |q| q.is_none())
+            .unwrap()
+            .take()
+            .unwrap()
+    }
+}
+
+const ATTEMPTS: [u64; 5] = [22, 60, 118, 205, 345];
+const LIMIT: Duration = Duration::from_millis(1050);
+enum Read {
+    Found(String),
+    Empty,
+    Protected,
+}
+fn retry(
+    mut valid: impl FnMut() -> bool,
+    mut pause: impl FnMut(u64),
+    mut attempt: impl FnMut(usize) -> Read,
+) -> Option<Read> {
+    for (index, delay) in ATTEMPTS.into_iter().enumerate() {
+        if !valid() {
+            return None;
+        }
+        pause(delay);
+        if !valid() {
+            return None;
+        }
+        let result = attempt(index);
+        if !valid() {
+            return None;
+        }
+        if !matches!(result, Read::Empty) {
+            return Some(result);
+        }
+    }
+    Some(Read::Empty)
+}
+
+unsafe fn automation() -> Option<IUIAutomation> {
+    let api: windows::core::Result<IUIAutomation> =
+        CoCreateInstance(&CUIAutomation8, None, CLSCTX_INPROC_SERVER);
+    let api = api
+        .or_else(|_| CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER))
+        .ok()?;
+    if let Ok(config) = api.cast::<IUIAutomation2>() {
+        let _ = config.SetConnectionTimeout(450);
+        let _ = config.SetTransactionTimeout(400);
+    }
+    Some(api)
+}
+
+unsafe fn target_at(win: HWND, pt: Position) -> bool {
+    let hit = WindowFromPoint(POINT { x: pt.0, y: pt.1 });
+    !hit.is_null() && (win == hit || GetAncestor(hit, GA_ROOT) == GetAncestor(win, GA_ROOT))
+}
+
+unsafe fn read(api: &IUIAutomation, q: Query, opts: &Options, index: usize) -> Read {
+    let mut position = q.point;
+    if !q.explicit {
+        // If the drag ended over a gutter or overlay, retry the original
+        // endpoint inside the same foreground window. Never use unrelated focus.
+        if index == 2 || index == 4 || !target_at(q.window as HWND, position) {
+            position = q.start;
+        }
+        if !target_at(q.window as HWND, position) {
+            return Read::Empty;
+        }
+    }
+    let target = if q.explicit {
+        api.GetFocusedElement()
+    } else {
+        api.ElementFromPoint(UPoint {
+            x: position.0,
+            y: position.1,
+        })
+    };
+    let Ok(mut node) = target else {
+        return Read::Empty;
+    };
+    // Embedded documents can have a different owner from the outer HWND.
+    // Apply the exclusion list to both before requesting a text pattern.
+    if let Ok(owner) = node.CurrentProcessId() {
+        let owner = owner as u32;
+        if owner != pid(q.window as HWND) && !allowed_process(owner, &opts.blocked.read().unwrap())
+        {
+            return Read::Protected;
+        }
+    }
+    let Ok(walker) = api.RawViewWalker() else {
+        return Read::Empty;
+    };
+    // A Chromium document can sit many levels above a span in a web page.
+    for _ in 0..32 {
+        if !opts.accepts(q) || q.when.elapsed() > LIMIT || GetForegroundWindow() != q.window as HWND
+        {
+            return Read::Empty;
+        }
+        match node.CurrentIsPassword() {
+            Ok(b) if b.as_bool() => return Read::Protected,
+            Err(_) => return Read::Empty,
+            _ => (),
+        }
+        if let Ok(pat) = node.GetCurrentPatternAs::<IUIAutomationTextPattern>(UIA_TextPatternId) {
+            if let Some(s) = selected_text(&pat) {
+                return Read::Found(s);
+            }
+        }
+        if node.CurrentControlType().ok() == Some(UIA_WindowControlTypeId) {
+            break;
+        }
+        let Ok(parent) = walker.GetParentElement(&node) else {
+            break;
+        };
+        node = parent;
+    }
+    Read::Empty
+}
+unsafe fn selected_text(pat: &IUIAutomationTextPattern) -> Option<String> {
+    let ranges = pat.GetSelection().ok()?;
+    let count = ranges.Length().ok()?;
+    if !(1..=20).contains(&count) {
+        return None;
+    }
+    let mut sections = Vec::new();
+    let mut remaining = 6000usize;
+    for i in 0..count {
+        let span = ranges.GetElement(i).ok()?;
+        if span
+            .CompareEndpoints(
+                TextPatternRangeEndpoint_Start,
+                &span,
+                TextPatternRangeEndpoint_End,
+            )
+            .ok()?
+            == 0
+        {
+            continue;
+        }
+        let s = span.GetText((2 * remaining + 2) as i32).ok()?.to_string();
+        let text = s.trim();
+        if text.is_empty() {
+            continue;
+        }
+        remaining =
+            remaining.checked_sub(text.chars().count() + usize::from(!sections.is_empty()))?;
+        sections.push(text.to_owned());
+    }
+    (!sections.is_empty()).then(|| sections.join("\n"))
+}
+fn worker(opts: Arc<Options>, inbox: Arc<Inbox>, notify: Arc<dyn Fn(Signal) + Sync + Send>) {
     thread::spawn(move || unsafe {
         if CoInitializeEx(None, COINIT_MULTITHREADED).is_err() {
             return;
         }
-        let api: windows::core::Result<IUIAutomation> =
-            CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER);
-        while let Ok(q) = rx.recv() {
-            if flags.busy.load(Ordering::Acquire) {
-                continue;
-            }
-            if !q.explicit && !flags.enabled.load(Ordering::Acquire) {
-                continue;
-            }
-            let win = q.window as HWND;
-            if win != GetForegroundWindow() || !allowed(win, &flags.blocked.read().unwrap()) {
-                continue;
-            }
-            thread::sleep(Duration::from_millis(48));
-            if win != GetForegroundWindow()
-                || (!q.explicit
-                    && pid(WindowFromPoint(POINT {
-                        x: q.point.0,
-                        y: q.point.1,
-                    })) != pid(win))
-            {
-                continue;
-            }
-            let selected = api.as_ref().ok().and_then(|a| read(a, q.point, q.explicit));
-            if q.when.elapsed() > Duration::from_secs(2)
-                || win != GetForegroundWindow()
-                || GetAsyncKeyState(VK_LBUTTON as i32) < 0
-            {
-                continue;
-            }
-            if let Some(s) = selected {
-                deliver(Signal::Show(s, q.point, q.explicit));
-            } else if q.explicit {
-                deliver(Signal::NoSelection);
-            }
-        }
-        drop(api);
-        CoUninitialize();
-    });
-    thread::spawn(move || unsafe {
-        let keys = ['T', 'Q', 'L', 'H'];
-        for (i, c) in keys.iter().enumerate() {
-            if RegisterHotKey(
-                null_mut(),
-                (i + 1) as i32,
-                MOD_CONTROL | MOD_ALT | MOD_NOREPEAT,
-                *c as u32,
-            ) == 0
-            {
-                notify(Signal::Conflict(*c))
-            }
-        }
-        let mut held = None;
-        let mut last: Option<(Position, Instant)> = None;
-        let mut escape = false;
-        let mut msg: MSG = std::mem::zeroed();
+        let mut api = None;
         loop {
-            let mut pt: POINT = std::mem::zeroed();
-            if GetCursorPos(&mut pt) == 0 {
-                thread::sleep(Duration::from_millis(180));
+            let q = inbox.take();
+            let win = q.window as HWND;
+            let valid = || opts.accepts(q) && win == GetForegroundWindow();
+            if !valid() || !allowed(win, &opts.blocked.read().unwrap()) {
                 continue;
             }
-            let point = (pt.x, pt.y);
-            let query = |explicit| {
-                let _ = tx.try_send(Query {
-                    window: GetForegroundWindow() as isize,
-                    point,
-                    explicit,
-                    when: Instant::now(),
-                });
-            };
-            while PeekMessageW(&mut msg, null_mut(), WM_HOTKEY, WM_HOTKEY, PM_REMOVE) != 0 {
-                if opts.busy.load(Ordering::Acquire) && msg.wParam == 3 {
-                    notify(Signal::Mic);
-                }
-                if !opts.busy.load(Ordering::Acquire) {
-                    match msg.wParam {
-                        1 => query(true),
-                        2 => notify(Signal::Shot),
-                        3 => notify(Signal::Mic),
-                        4 => notify(Signal::Toggle),
-                        _ => (),
+            let result = retry(
+                || valid() && q.when.elapsed() < LIMIT,
+                |ms| {
+                    let until = q.when + Duration::from_millis(ms);
+                    while opts.current(q.id) && Instant::now() < until {
+                        thread::sleep(
+                            until
+                                .saturating_duration_since(Instant::now())
+                                .min(Duration::from_millis(10)),
+                        );
                     }
-                }
-            }
-            let down = GetAsyncKeyState(VK_LBUTTON as i32) < 0;
-            let esc = GetAsyncKeyState(VK_ESCAPE as i32) < 0;
-            if esc && !escape {
-                notify(Signal::Escape);
-            }
-            if !opts.busy.load(Ordering::Acquire) {
-                if down && held.is_none() {
-                    let outside = pid(WindowFromPoint(pt)) != std::process::id();
-                    if outside {
-                        notify(Signal::Outside);
+                },
+                |n| {
+                    if api.is_none() {
+                        api = automation()
                     }
-                    held = Some((point, outside))
-                } else if !down {
-                    if let Some((first, true)) = held.take() {
-                        if opts.enabled.load(Ordering::Acquire) {
-                            let double = last.is_some_and(|(p, t)| {
-                                !gesture(p, point, 5)
-                                    && t.elapsed()
-                                        < Duration::from_millis(u64::from(GetDoubleClickTime()))
-                            });
-                            if double || gesture(first, point, 4) {
-                                query(false);
-                                last = None
-                            } else {
-                                last = Some((point, Instant::now()));
-                            }
-                        }
-                    }
-                }
-            } else {
-                held = None;
+                    let Some(reader) = api.as_ref() else {
+                        return Read::Empty;
+                    };
+                    read(reader, q, &opts, n)
+                },
+            );
+            let late = q.when.elapsed() >= LIMIT;
+            if late {
+                api = None
             }
-            escape = esc;
-            thread::sleep(Duration::from_millis(18));
+            if !valid() || GetAsyncKeyState(VK_LBUTTON as i32) < 0 {
+                continue;
+            }
+            match result {
+                Some(Read::Found(s)) if !late => notify(Signal::Show(s, q.point, q.explicit, q.id)),
+                Some(Read::Protected) => (),
+                _ if q.explicit => notify(Signal::NoSelection(q.id)),
+                _ => (),
+            }
         }
     });
+}
+pub fn listen(opts: Arc<Options>, notify: impl Fn(Signal) + Sync + Send + 'static) {
+    let inbox = Arc::new(Inbox::default());
+    let notify = Arc::new(notify);
+    for _ in 0..2 {
+        worker(opts.clone(), inbox.clone(), notify.clone());
+    }
+    gestures::start(opts, inbox, notify);
+}
+fn gesture(a: Position, b: Position, threshold: i32) -> bool {
+    (a.0 - b.0).abs() >= threshold || (a.1 - b.1).abs() >= threshold
 }
 #[cfg(test)]
 mod tests {
@@ -282,5 +334,114 @@ mod tests {
         assert!(!exclude("a.exe", "aa.exe"));
         assert!(gesture((50, 20), (39, 20), 4));
         assert!(!gesture((4, 5), (5, 5), 4));
+    }
+
+    fn sample(id: u64) -> Query {
+        Query {
+            window: 0,
+            id,
+            when: Instant::now(),
+            explicit: false,
+            start: (100, 65),
+            point: (160, 65),
+        }
+    }
+    #[test]
+    fn newest_request_replaces_old_pending_work() {
+        let inbox = Inbox::default();
+        let opts = Options::create(true, String::new());
+        let first = sample(opts.invalidate());
+        inbox.submit(first);
+        let in_flight = inbox.take();
+        for _ in 0..2000 {
+            inbox.submit(sample(opts.invalidate()));
+        }
+        assert!(!opts.accepts(in_flight));
+        let last = inbox.take();
+        assert_eq!(last.id, 2001);
+        assert!(opts.accepts(last));
+        assert!(inbox.next.lock().unwrap().is_none());
+    }
+    #[test]
+    fn slow_provider_only_publishes_the_current_selection() {
+        let mut times = vec![];
+        let result = retry(
+            || true,
+            |t| times.push(t),
+            |index| {
+                if index < 3 {
+                    Read::Empty
+                } else {
+                    Read::Found("latest".into())
+                }
+            },
+        );
+        assert!(matches!(result,Some(Read::Found(s)) if s=="latest"));
+        assert_eq!(times, &ATTEMPTS[..4]);
+        let opts = Options::create(true, String::new());
+        let q = sample(opts.invalidate());
+        let stale = retry(
+            || opts.accepts(q),
+            |_| {},
+            |_| {
+                opts.invalidate();
+                Read::Found("previous gesture".into())
+            },
+        );
+        assert!(stale.is_none());
+    }
+    #[test]
+    fn cancelled_or_protected_selections_do_not_retry() {
+        let mut tries = 0;
+        assert!(matches!(
+            retry(
+                || true,
+                |_| {},
+                |_| {
+                    tries += 1;
+                    Read::Protected
+                }
+            ),
+            Some(Read::Protected)
+        ));
+        assert_eq!(tries, 1);
+        let opts = Options::create(true, String::new());
+        let q = sample(opts.invalidate());
+        let result = retry(
+            || opts.accepts(q),
+            |_| {
+                opts.invalidate();
+            },
+            |_| panic!("unexpected read"),
+        );
+        assert!(result.is_none());
+        let q = sample(opts.invalidate());
+        opts.enabled.store(false, Ordering::Release);
+        assert!(!opts.accepts(q));
+        assert!(opts.accepts(Query {
+            explicit: true,
+            ..q
+        }));
+        opts.busy.store(true, Ordering::Release);
+        assert!(!opts.accepts(Query {
+            explicit: true,
+            ..q
+        }));
+    }
+    #[test]
+    fn empty_result_stops_after_a_finite_number_of_attempts() {
+        let mut tries = 0;
+        assert!(matches!(
+            retry(
+                || true,
+                |_| {},
+                |_| {
+                    tries += 1;
+                    Read::Empty
+                }
+            ),
+            Some(Read::Empty)
+        ));
+        assert_eq!(tries, ATTEMPTS.len());
     }
 }
