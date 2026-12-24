@@ -9,6 +9,8 @@
 [![Latest release](https://img.shields.io/github/v/release/JWM0203/FloatLingo?style=flat-square&color=167d66)](https://github.com/JWM0203/FloatLingo/releases/latest)
 [![GitHub stars](https://img.shields.io/github/stars/JWM0203/FloatLingo?style=flat-square&logo=github&color=297c71)](https://github.com/JWM0203/FloatLingo/stargazers)
 [![MIT](https://img.shields.io/badge/license-MIT-25815f?style=flat-square)](LICENSE)
+[![小红书开源推文](https://img.shields.io/badge/%E5%B0%8F%E7%BA%A2%E4%B9%A6-%E5%BC%80%E6%BA%90%E6%8E%A8%E6%96%87-ff2442?style=flat-square&logo=xiaohongshu&logoColor=white)](https://xhslink.com/o/4nt9lFUdFdF)
+[![小红书视频效果](https://img.shields.io/badge/%E5%B0%8F%E7%BA%A2%E4%B9%A6-%E8%A7%86%E9%A2%91%E6%95%88%E6%9E%9C-ff2442?style=flat-square&logo=xiaohongshu&logoColor=white)](https://xhslink.com/o/6N3rqbA0Id1)
 
 [简体中文](README.zh-CN.md) · [Download for Windows](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.1/FloatLingo-0.1.1-windows-x64.zip) · [Release notes](https://github.com/JWM0203/FloatLingo/releases/tag/v0.1.1) · [SHA-256](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.1/SHA256SUMS.txt) · [Test report](docs/TESTING.md)
 
