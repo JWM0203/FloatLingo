@@ -4,7 +4,7 @@
 
 **划词后点一下，译文就在原文旁边。**
 
-[![Windows x64](https://img.shields.io/badge/Windows-x64-17685a?style=flat-square)](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.1/FloatLingo-0.1.1-windows-x64.zip)
+[![Windows x64](https://img.shields.io/badge/Windows-x64-17685a?style=flat-square)](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.1/FloatLingo-0.1.1-windows-x64-setup.exe)
 [![Rust](https://img.shields.io/badge/Rust-native-222d2a?style=flat-square&logo=rust)](Cargo.toml)
 [![Latest release](https://img.shields.io/github/v/release/JWM0203/FloatLingo?style=flat-square&color=167d66)](https://github.com/JWM0203/FloatLingo/releases/latest)
 [![GitHub stars](https://img.shields.io/github/stars/JWM0203/FloatLingo?style=flat-square&logo=github&color=297c71)](https://github.com/JWM0203/FloatLingo/stargazers)
@@ -12,7 +12,7 @@
 [![小红书开源推文](https://img.shields.io/badge/%E5%B0%8F%E7%BA%A2%E4%B9%A6-%E5%BC%80%E6%BA%90%E6%8E%A8%E6%96%87-ff2442?style=flat-square&logo=xiaohongshu&logoColor=white)](https://xhslink.com/o/4nt9lFUdFdF)
 [![小红书视频效果](https://img.shields.io/badge/%E5%B0%8F%E7%BA%A2%E4%B9%A6-%E8%A7%86%E9%A2%91%E6%95%88%E6%9E%9C-ff2442?style=flat-square&logo=xiaohongshu&logoColor=white)](https://xhslink.com/o/6N3rqbA0Id1)
 
-[English](README.md) · [下载 Windows 便携版](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.1/FloatLingo-0.1.1-windows-x64.zip) · [版本说明](https://github.com/JWM0203/FloatLingo/releases/tag/v0.1.1) · [SHA-256](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.1/SHA256SUMS.txt) · [测试记录](docs/TESTING.md)
+[English](README.md) · **[下载安装版 EXE](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.1/FloatLingo-0.1.1-windows-x64-setup.exe)** · [便携版 ZIP](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.1/FloatLingo-0.1.1-windows-x64.zip) · [版本说明](https://github.com/JWM0203/FloatLingo/releases/tag/v0.1.1) · [SHA-256](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.1/SHA256SUMS.txt) · [测试记录](docs/TESTING.md)
 
 [![观看浮译演示，24 秒](docs/media/cover-zh-CN.png)](docs/media/FloatLingo-0.1.0-zh-CN.mp4)
 
@@ -20,7 +20,9 @@
 
 </div>
 ## 开始用
-　　**下载并解压 [Windows x64 便携包](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.1/FloatLingo-0.1.1-windows-x64.zip)，双击 `FloatLingo.exe`。** 屏幕右侧会出现一个可拖动的圆钮。普通翻译、Windows 截图识别和云端字幕都由 Rust 桌面程序完成，无需安装 Python。界面使用简体中文，建议使用带中文显示字体的 Windows 11。<br>
+　　**推荐下载 [Windows x64 安装版 EXE](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.1/FloatLingo-0.1.1-windows-x64-setup.exe)（1.33 MiB）。** 双击安装，可选桌面快捷方式，也可在开始菜单打开「浮译 FloatLingo」。仅为当前用户安装，无需管理员权限。<br>
+　　想免安装，可下载 [便携版 ZIP](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.1/FloatLingo-0.1.1-windows-x64.zip)（1.74 MiB），解压后运行 `FloatLingo.exe`。两种版本共用同一份设置。升级或切换前，请右键浮译圆钮，选择「退出」。<br>
+　　启动后，屏幕右侧会出现一个可拖动的圆钮。普通翻译、Windows 截图识别和云端字幕都由 Rust 桌面程序完成，无需安装 Python。界面使用简体中文，建议使用带中文显示字体的 Windows 11。<br>
 　　在文档或网页上选中一句英文，点「翻译」看中文，点「解释」看含义。想跳过这句时，直接划下一句就行。工具条会跟随最后一次选区，优先显示在鼠标松开位置的上方，给下一行留出空间。只划词不会发送请求，也不会覆盖剪贴板。可以先试选下面这句话。
 
 > A good translation preserves the tone and meaning of the original text.
@@ -63,14 +65,14 @@
 
 　　**截图**默认使用 Windows OCR，需要相应系统识别语言包。可在「划词与截图」切换到本机 GPU。GPU 选项需要 NVIDIA、可用的 Conda 环境与 [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) 模型。见[模型准备](docs/MODELS.md)。原图只在本机处理。<br>
 　　**双语字幕**使用 [阿里云百炼实时识别](https://help.aliyun.com/zh/model-studio/fun-asr-client-events)。在「语音字幕」填百炼密钥。每次点「开始字幕」后，默认播放设备的所有声音都会送到云端，可能包括其他应用。不会打开麦克风。识别定稿后由选定的翻译引擎逐句翻译。即使选择本机翻译，语音识别仍然需要联网。请先取得相关人员同意。<br>
-　　**离线翻译**使用 [Argos 的中英模型](https://github.com/argosopentech/argospm-index) 和 CTranslate2。安装 64 位 Python 后，在便携包解压目录运行下面的命令，等下载与校验结束，再选择「本机离线」。首次安装需要网络，模型和运行环境在测试机上共占约 291 MiB。
+　　**离线翻译**使用 [Argos 的中英模型](https://github.com/argosopentech/argospm-index) 和 CTranslate2。安装 64 位 Python 后，在安装目录 `%LOCALAPPDATA%\Programs\FloatLingo` 或便携版解压后的程序目录运行下面的命令，等下载与校验结束，再选择「本机离线」。首次安装需要网络，模型和运行环境在测试机上共占约 291 MiB。
 ```powershell
 py -3.13 tools/install_offline.py
 ```
-　　离线翻译与 GPU 识别各自按需启动，空闲约五分钟后释放模型进程。便携包不包含模型、Python、Electron 或浏览器内核。
+　　离线翻译与 GPU 识别各自按需启动，空闲约五分钟后释放模型进程。安装版和便携版均不包含模型、Python、Electron 或浏览器内核。
 ## 性能、隐私与测试
 　　0.1.1 的 x64 程序约 **3.85 MiB**。在一台 Windows 11 测试机上，用 Chrome 和 WPF 文本框连续划词后，程序工作集约 **19 MiB**，不含可选的模型进程。演示视频沿用 0.1.0 的实际窗口，工具条位置与新版略有不同，字幕输入使用合成语音。测试环境、未覆盖项目和复现方法见[测试记录](docs/TESTING.md)。<br>
-　　设置保存在 `%APPDATA%\FloatLingo\settings.dpapi`，由当前 Windows 用户的 DPAPI 保护。应用不写翻译历史、截图或录音文件。服务商可能依据各自条款处理请求，敏感文字建议使用本机离线翻译。退出后删除便携目录即可移除程序，另行删除上述用户目录会清除本工具的设置与离线包。外部 Conda 环境不受影响。
+　　设置保存在 `%APPDATA%\FloatLingo\settings.dpapi`，由当前 Windows 用户的 DPAPI 保护。应用不写翻译历史、截图或录音文件。服务商可能依据各自条款处理请求，敏感文字建议使用本机离线翻译。退出浮译后，安装版可在 Windows「设置 → 应用 → 已安装的应用」中卸载，便携版可直接删除程序目录。两种方式都会保留设置和离线包。要清除这些数据，可另行删除 `%APPDATA%\FloatLingo`。外部 Conda 环境不受影响。
 ## 源码与许可
 　　在 Windows x64 上使用 Rust MSVC 工具链、Visual Studio C++ 生成工具和 Windows SDK。以下命令只运行普通测试，无需 API 密钥。
 ```powershell
@@ -78,4 +80,5 @@ cargo test --release --locked
 cargo build --release --locked
 .\target\release\FloatLingo.exe
 ```
+　　从已发布的 ZIP 构建安装版并验证覆盖安装、卸载的方法见[安装包测试记录](docs/TESTING.md#windows-installer)。<br>
 　　项目代码采用 [MIT 许可](LICENSE)。第三方依赖与单独下载的模型各自遵循原许可。感谢 [MeetingCopilot](https://github.com/JWM0203/MeetingCopilot) 的原生悬浮窗与语音处理实践，以及 [egui](https://github.com/emilk/egui)、[PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) 和 [Argos Translate](https://github.com/argosopentech/argos-translate) 项目。

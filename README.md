@@ -4,7 +4,7 @@
 
 **A tiny Windows translator that opens right beside your selection.**
 
-[![Windows x64](https://img.shields.io/badge/Windows-x64-17685a?style=flat-square)](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.1/FloatLingo-0.1.1-windows-x64.zip)
+[![Windows x64](https://img.shields.io/badge/Windows-x64-17685a?style=flat-square)](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.1/FloatLingo-0.1.1-windows-x64-setup.exe)
 [![Rust](https://img.shields.io/badge/Rust-native-222d2a?style=flat-square&logo=rust)](Cargo.toml)
 [![Latest release](https://img.shields.io/github/v/release/JWM0203/FloatLingo?style=flat-square&color=167d66)](https://github.com/JWM0203/FloatLingo/releases/latest)
 [![GitHub stars](https://img.shields.io/github/stars/JWM0203/FloatLingo?style=flat-square&logo=github&color=297c71)](https://github.com/JWM0203/FloatLingo/stargazers)
@@ -12,7 +12,7 @@
 [![小红书开源推文](https://img.shields.io/badge/%E5%B0%8F%E7%BA%A2%E4%B9%A6-%E5%BC%80%E6%BA%90%E6%8E%A8%E6%96%87-ff2442?style=flat-square&logo=xiaohongshu&logoColor=white)](https://xhslink.com/o/4nt9lFUdFdF)
 [![小红书视频效果](https://img.shields.io/badge/%E5%B0%8F%E7%BA%A2%E4%B9%A6-%E8%A7%86%E9%A2%91%E6%95%88%E6%9E%9C-ff2442?style=flat-square&logo=xiaohongshu&logoColor=white)](https://xhslink.com/o/6N3rqbA0Id1)
 
-[简体中文](README.zh-CN.md) · [Download for Windows](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.1/FloatLingo-0.1.1-windows-x64.zip) · [Release notes](https://github.com/JWM0203/FloatLingo/releases/tag/v0.1.1) · [SHA-256](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.1/SHA256SUMS.txt) · [Test report](docs/TESTING.md)
+[简体中文](README.zh-CN.md) · **[Windows installer (EXE)](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.1/FloatLingo-0.1.1-windows-x64-setup.exe)** · [Portable ZIP](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.1/FloatLingo-0.1.1-windows-x64.zip) · [Release notes](https://github.com/JWM0203/FloatLingo/releases/tag/v0.1.1) · [SHA-256](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.1/SHA256SUMS.txt) · [Test report](docs/TESTING.md)
 
 [![Watch FloatLingo in action, 24 seconds](docs/media/cover-en.png)](docs/media/FloatLingo-0.1.0-en.mp4)
 
@@ -21,7 +21,11 @@
 </div>
 ## Your first translation
 
-[Download the Windows x64 ZIP](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.1/FloatLingo-0.1.1-windows-x64.zip), extract it, and run **FloatLingo.exe**. A 40-pixel floating button appears on the right. Drag it anywhere. The desktop app is native Rust, with a Simplified Chinese interface. Use Windows 11 with Chinese display fonts installed.
+**[Download the Windows x64 installer](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.1/FloatLingo-0.1.1-windows-x64-setup.exe)** (1.33 MiB). Run it to install for your account without administrator privileges. Launch FloatLingo from the Start menu or the optional desktop shortcut.
+
+For a portable copy, [download the ZIP](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.1/FloatLingo-0.1.1-windows-x64.zip) (1.74 MiB), extract it and run **FloatLingo.exe**. Both builds share the same settings. Right-click the floating button and choose **退出** before upgrading or switching builds.
+
+A 40-pixel floating button appears on the right. Drag it anywhere. The desktop app is native Rust, with a Simplified Chinese interface. Use Windows 11 with Chinese display fonts installed.
 
 Try selecting this line in a browser or document reader.
 
@@ -37,7 +41,7 @@ Select a phrase to bring up the toolbar above it. To skip a phrase, just select 
 - Click the engine name to retranslate this passage once. Your usual engine stays selected for the next passage. Switching back to a result reuses it until you close the card.
 - Click the floating button for manual input, screenshot OCR or captions. Right-click for settings, pause, hide or quit. Launch the app again to bring it back.
 
-The portable build is unsigned. Compare `Get-FileHash` against the [published checksums](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.1/SHA256SUMS.txt) or build from source. The 0.1.0 clips show actual app windows composited over sample pages. In 0.1.1 the selection toolbar normally opens above the line. The caption demo uses synthesized speech.
+Both downloads are unsigned. Compare `Get-FileHash` against the [published checksums](https://github.com/JWM0203/FloatLingo/releases/download/v0.1.1/SHA256SUMS.txt) or build from source. The 0.1.0 clips show actual app windows composited over sample pages. In 0.1.1 the selection toolbar normally opens above the line. The caption demo uses synthesized speech.
 
 ## Shortcuts
 
@@ -76,7 +80,7 @@ FloatLingo guesses a Chinese or English target from the mix of characters. You c
 
 **Captions.** Enter an [Alibaba Cloud DashScope](https://help.aliyun.com/zh/model-studio/fun-asr-client-events) key under **语音字幕**. After you press **开始字幕**, all audio on the default playback device, including sounds from other applications, goes to cloud speech recognition. The microphone stays off. The selected translator receives finalized sentences. Speech recognition still uses the network with local text translation selected. Ask participants for permission before starting.
 
-**Offline translation.** Install 64-bit Python and run the following command from the extracted folder. Choose **本机离线** after installation. The installer downloads two [Argos packages](https://github.com/argosopentech/argospm-index), checks their SHA-256 hashes and installs a dedicated CTranslate2 environment. The runtime and models used about 291 MiB on the test machine.
+**Offline translation.** Install 64-bit Python and run the following command from `%LOCALAPPDATA%\Programs\FloatLingo` or the extracted portable application folder. Choose **本机离线** after installation. The optional script downloads two [Argos packages](https://github.com/argosopentech/argospm-index), checks their SHA-256 hashes and installs a dedicated CTranslate2 environment. The runtime and models used about 291 MiB on the test machine.
 
 ```powershell
 py -3.13 tools/install_offline.py
@@ -90,7 +94,7 @@ The 0.1.1 Windows binary measures **3.85 MiB**. After repeated selections in Chr
 
 Settings live in `%APPDATA%\FloatLingo\settings.dpapi`, protected by Windows DPAPI for the current user. FloatLingo does not keep a disk history of translations, screenshots or audio. Online services may retain data under their own terms. Use local translation for sensitive text. The automatic toolbar does not simulate Copy or replace your clipboard.
 
-To uninstall, quit and remove the extracted folder. Removing the separate FloatLingo user directory also removes local settings and offline models. External Conda environments are managed separately.
+Quit FloatLingo, then uninstall the installed version through Windows Settings → Apps → Installed apps, or delete the portable folder. Both methods keep your profile. Removing the separate FloatLingo user directory also removes local settings and offline models. External Conda environments are managed separately.
 
 ## Build and test
 
@@ -102,8 +106,8 @@ cargo build --release --locked
 .\target\release\FloatLingo.exe
 ```
 
-See [reproducible device checks](docs/TESTING.md) before opting into any network tests. The repository includes no user settings or weights.
+See [Windows installer builds and tests](docs/TESTING.md#windows-installer) to package the verified ZIP. See [reproducible device checks](docs/TESTING.md) before opting into any network tests. The repository includes no user settings or weights.
 
 ## License
 
-[MIT](LICENSE) for FloatLingo. Dependencies and separately downloaded models retain their own terms. The ZIP includes third-party notices. Built with lessons from [MeetingCopilot](https://github.com/JWM0203/MeetingCopilot) and the work of [egui](https://github.com/emilk/egui), [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) and [Argos Translate](https://github.com/argosopentech/argos-translate).
+[MIT](LICENSE) for FloatLingo. Dependencies and separately downloaded models retain their own terms. Both packages include third-party notices. Built with lessons from [MeetingCopilot](https://github.com/JWM0203/MeetingCopilot) and the work of [egui](https://github.com/emilk/egui), [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) and [Argos Translate](https://github.com/argosopentech/argos-translate).

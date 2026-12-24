@@ -16,6 +16,21 @@ Windows 11 x64, 125% scaling. The release build was 4,034,048 bytes. All 24 defa
 
 The test checked the foreground window and clipboard sequence number. Both stayed unchanged during selection. Timings measure from the injected button release until the app window reached toolbar size, sampled every 4 ms. With the toolbar dismissed after the selection checks, the same process had an 18.7 MiB working set and 5.1 MiB in private bytes. These measurements on one machine do not cover every UI Automation provider or a long-running memory test.
 
+## Windows installer
+
+The Windows x64 setup EXE was added to release 0.1.1 after the portable package. It wraps the five published files unchanged, including the offline installer script and third-party notices. The packaging scripts are on the main branch. The original application tag is unchanged.
+
+On Windows 11, the 1,390,160-byte installer passed two consecutive installations and an uninstall using the isolated test mode. The test compared all five files with the ZIP, replaced an older copy of the guide, verified both shortcuts and the uninstall record, and checked that an unrelated file survived removal. This run used temporary locations for the shortcuts and a separate test registry key. It did not overwrite a live installation or open a second interactive copy.
+
+To reproduce, place the official portable ZIP in `dist`, use PowerShell 7 with NSIS 3 on PATH, and run the commands below. Alternatively, supply `-MakeNSIS` with the full path to `makensis.exe`. The installer checksum can vary with build time and compiler.
+
+```powershell
+./tools/build-installer.ps1 -ExpectedSha256 9ae740b5853582e822b2ea55d34eae37140442c509c7d11ecbabc64a30c86283
+./tools/test-installer.ps1 -PackageDirectory ./dist/windows-0.1.1
+```
+
+The test uses `/S /SMOKE` with a unique temp directory and `HKCU\Software\FloatLingo.InstallerTest`. Run only one packaging test at a time. Add `-TestWindow` after closing other FloatLingo instances to run the UI checks with a disposable profile.
+
 ## 0.1.0 scope and results
 
 Windows 11 x64 build 22631, 125% display scaling, Rust 1.95.0 MSVC and an NVIDIA GeForce RTX 5070 Ti Laptop GPU. Figures below are snapshots from one machine.

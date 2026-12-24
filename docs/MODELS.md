@@ -1,7 +1,7 @@
 # 本机模型准备 · Local models
-　　两个组件相互独立。普通划词、手动输入、Windows OCR 和云端字幕都可以直接使用便携版。安装可选组件之前请先退出浮译。
+　　两个组件相互独立。普通划词、手动输入、Windows OCR 和云端字幕在安装版和便携版中都可以使用。安装可选组件之前请先退出浮译。
 ## 中英离线翻译
-　　在解压目录打开 PowerShell。使用 64 位 Python，测试机使用 Python 3.13。安装脚本在当前用户目录创建独立环境，联网下载依赖和两份 [Argos 1.9 模型包](https://github.com/argosopentech/argospm-index)，核对 SHA-256 后只解压推理文件与许可说明。
+　　在安装目录 `%LOCALAPPDATA%\Programs\FloatLingo` 或便携版解压后的程序目录打开 PowerShell。使用 64 位 Python，测试机使用 Python 3.13。安装脚本在当前用户目录创建独立环境，联网下载依赖和两份 [Argos 1.9 模型包](https://github.com/argosopentech/argospm-index)，核对 SHA-256 后只解压推理文件与许可说明。
 ```powershell
 py -3.13 tools/install_offline.py
 ```
