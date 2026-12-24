@@ -13,6 +13,7 @@ mod raster;
 mod selection;
 mod style;
 mod translate;
+mod tray;
 
 use std::ptr::null;
 use windows_sys::{

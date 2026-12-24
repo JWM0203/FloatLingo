@@ -45,7 +45,7 @@ impl Motion {
             return;
         }
         self.down = event.down;
-        if opts.busy.load(Ordering::Acquire) {
+        if opts.busy.load(Ordering::Acquire) || opts.tray_open.load(Ordering::Acquire) {
             self.held = None;
             self.last = None;
             return;
@@ -120,7 +120,7 @@ pub(super) fn start(
                     }
                     return;
                 }
-                if msg.message != WM_HOTKEY {
+                if msg.message != WM_HOTKEY || opts.tray_open.load(Ordering::Acquire) {
                     continue;
                 }
                 if opts.busy.load(Ordering::Acquire) {
@@ -171,7 +171,14 @@ pub(super) fn start(
                 motion.transition = None;
             }
             let esc = GetAsyncKeyState(VK_ESCAPE as i32) < 0;
-            if esc && !escape {
+            if !esc {
+                opts.tray_esc.store(false, Ordering::Release);
+            }
+            if esc
+                && !escape
+                && !opts.tray_open.load(Ordering::Acquire)
+                && !opts.tray_esc.load(Ordering::Acquire)
+            {
                 opts.invalidate();
                 notify(Signal::Escape)
             }

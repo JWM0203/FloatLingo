@@ -220,24 +220,19 @@ impl Float {
                 label,
                 13.,
                 "sans",
-                if i == 2 && self.conflicts.contains('H') {
+                if i == 2 && !self.can_hide() {
                     MUTED
                 } else {
                     FG
                 },
             );
             if touch(p, hit) {
-                match i {
-                    0 => self.settings(0),
-                    1 => {
-                        self.draft = self.cfg.clone();
-                        self.draft.auto = !self.cfg.auto;
-                        self.last = View::Dot;
-                        self.save_settings()
-                    }
-                    2 => self.signal(Signal::Toggle),
-                    _ => p.ctx().send_viewport_cmd(ViewportCommand::Close),
-                }
+                self.command(match i {
+                    0 => Action::Settings,
+                    1 => Action::SetAuto(!self.cfg.auto),
+                    2 => Action::Hide,
+                    _ => Action::Exit,
+                });
                 return;
             }
         }

@@ -46,15 +46,22 @@ fn toggle(p: &Painter, y: f32, label: &str, value: &mut bool) {
 }
 impl Float {
     pub(super) fn settings(&mut self, tab: usize) {
+        if self.view == View::Options {
+            self.raise = true;
+            return;
+        }
         self.last = self.view;
         self.draft = self.cfg.clone();
         self.tab = tab;
         self.settings_error.clear();
         self.goto(View::Options);
     }
-    fn back(&mut self) {
+    pub(super) fn back(&mut self) {
         self.draft = self.cfg.clone();
-        if matches!(self.last, View::Editor | View::Confirm | View::Text) {
+        if matches!(
+            self.last,
+            View::Editor | View::Confirm | View::Text | View::Hidden
+        ) {
             self.goto(self.last)
         } else {
             self.close()

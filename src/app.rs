@@ -13,6 +13,7 @@ use crate::{
     selection::{self, Signal},
     style::*,
     translate::{self, Target},
+    tray::{self, Action},
 };
 use egui::*;
 use std::{
@@ -63,6 +64,8 @@ impl View {
 }
 pub enum Message {
     Wake,
+    TrayOpened,
+    Command(Action),
     Input(Signal),
     Part(u64, String),
     Done(u64, Result<String, String>),
@@ -86,6 +89,8 @@ pub struct Float {
     pub tx: Bus,
     rx: mpsc::Receiver<Message>,
     opts: Arc<selection::Options>,
+    tray: Option<tray::Tray>,
+    raise: bool,
     gpu: ocr::Pool,
     view: View,
     position: Place,
@@ -135,7 +140,9 @@ impl Float {
             ..Default::default()
         });
         let opts = selection::Options::create(cfg.auto, cfg.exclude.clone());
-        let app = Self {
+        let mut app = Self {
+            tray: None,
+            raise: false,
             tx,
             rx,
             opts,
@@ -184,7 +191,9 @@ impl Float {
         if app.reel.is_some() {
             return app;
         }
+        app.goto(app.view);
         if !cfg!(test) {
+            app.tray = tray::Tray::start(app.tx.clone(), app.opts.clone());
             let writer = app.tx.clone();
             selection::listen(app.opts.clone(), move |sig| {
                 writer.send(Message::Input(sig))
@@ -381,6 +390,72 @@ impl Float {
             tx.send(Message::Subtitle(id, n, line, result));
         });
     }
+    fn captures(&self) -> bool {
+        matches!(self.view, View::Picking | View::Reading | View::Live)
+    }
+    fn editing(&self) -> bool {
+        matches!(self.view, View::Options | View::Editor | View::Confirm)
+    }
+    fn can_hide(&self) -> bool {
+        !self.conflicts.contains('H') || self.tray.as_ref().is_some_and(tray::Tray::ready)
+    }
+    fn command(&mut self, action: Action) {
+        self.opts.invalidate();
+        match action {
+            Action::Settings if !self.captures() => {
+                if self.view != View::Options {
+                    self.settings(0);
+                }
+                self.raise = true;
+            }
+            Action::Show => {
+                if self.view == View::Hidden {
+                    self.close();
+                } else if matches!(self.view, View::Dot | View::Menu) {
+                    self.goto(View::Tools);
+                }
+                self.raise = self.view.input();
+            }
+            Action::SetAuto(value) => self.set_auto(value, Settings::save),
+            Action::Hide if !self.captures() && !self.editing() && self.can_hide() => {
+                self.close();
+                self.goto(View::Hidden);
+            }
+            Action::Exit => {
+                self.cancel();
+                self.tx.1.send_viewport_cmd(ViewportCommand::Close)
+            }
+            _ => {}
+        }
+    }
+    // A tray action must never save, replace or navigate away from a settings draft.
+    fn set_auto(&mut self, value: bool, save: impl FnOnce(&Settings) -> Result<(), String>) {
+        if self.view == View::Options && !self.settings_error.is_empty() {
+            self.raise = true;
+            return;
+        }
+        let mut saved = self.cfg.clone();
+        saved.auto = value;
+        if let Err(error) = save(&saved) {
+            if !self.captures() {
+                if self.view != View::Options {
+                    self.settings(1);
+                }
+                self.settings_error = error;
+                self.raise = true;
+            }
+            return;
+        }
+        self.cfg.auto = value;
+        self.draft.auto = value;
+        self.opts.enabled.store(
+            value && self.view != View::Hidden && !self.pinned,
+            Ordering::Release,
+        );
+        if matches!(self.view, View::Bar | View::Menu) {
+            self.close();
+        }
+    }
     fn signal(&mut self, s: Signal) {
         match s {
             Signal::Conflict(ch) => {
@@ -388,14 +463,15 @@ impl Float {
                 return;
             }
             Signal::Toggle => {
-                if self.conflicts.contains('H') {
-                    return;
-                }
-                let hide = self.view != View::Hidden;
-                self.close();
-                if hide {
-                    self.goto(View::Hidden)
-                }
+                self.command(if self.view == View::Hidden {
+                    Action::Show
+                } else {
+                    Action::Hide
+                });
+                return;
+            }
+            Signal::Escape if self.view == View::Options => {
+                self.back();
                 return;
             }
             Signal::Escape if self.view != View::Picking && self.view != View::Hidden => {
@@ -435,11 +511,9 @@ impl Float {
     fn handle(&mut self, m: Message) {
         use Message::*;
         match m {
-            Wake if self.view != View::Picking && self.view != View::Live => {
-                self.close();
-                self.position = Place::Initial;
-                self.goto(View::Tools)
-            }
+            Wake => self.command(Action::Show),
+            TrayOpened if matches!(self.view, View::Menu | View::Tools | View::Bar) => self.close(),
+            Command(action) => self.command(action),
             Input(s) => self.signal(s),
             Part(id, s) if self.generation == id && self.working => self.body.push_str(&s),
             Done(id, res) if self.generation == id => {
@@ -509,11 +583,6 @@ impl Float {
         while let Ok(m) = self.rx.try_recv() {
             self.handle(m)
         }
-        if ctx.input(|i| i.key_pressed(Key::Escape))
-            && !matches!(self.view, View::Picking | View::Hidden)
-        {
-            self.close()
-        }
         if let Some(mut deadline) = self.deadline {
             if ctx.pointer_hover_pos().is_some() {
                 deadline = Instant::now() + Duration::from_secs(5);
@@ -549,9 +618,20 @@ impl Float {
             self.position = Place::Keep;
             ctx.request_repaint();
         }
+        if std::mem::take(&mut self.raise) && self.view.input() {
+            desktop::raise(frame);
+        }
         CentralPanel::default()
             .frame(Frame::NONE)
             .show(ctx, |ui| self.draw(ui, sz, rad));
+        if let Some(tray) = &self.tray {
+            tray.sync(
+                self.cfg.auto,
+                self.view == View::Hidden,
+                self.captures(),
+                self.editing(),
+            );
+        }
         #[cfg(feature = "showcase")]
         self.showcase(ctx);
     }

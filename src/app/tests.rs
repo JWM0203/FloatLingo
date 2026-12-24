@@ -161,3 +161,75 @@ fn consecutive_drags_replace_the_bar_without_sending_text() {
     assert_eq!(f.view, View::Dot);
     assert!(f.source.is_empty());
 }
+
+#[test]
+fn tray_and_relaunch_reuse_the_same_settings_draft() {
+    let mut f = sample();
+    f.goto(View::Menu);
+    f.handle(Message::TrayOpened);
+    assert_eq!(f.view, View::Dot);
+    f.settings(1);
+    let original = f.cfg.exclude.clone();
+    f.draft.exclude = "unsaved.exe".into();
+    for _ in 0..3 {
+        f.handle(Message::TrayOpened);
+        f.handle(Message::Command(Action::Settings));
+        f.handle(Message::Wake);
+        f.command(Action::Hide);
+        assert_eq!(f.view, View::Options);
+        assert_eq!(f.tab, 1);
+        assert_eq!(f.last, View::Dot);
+        assert!(f.raise);
+    }
+    f.set_auto(false, |saved| {
+        assert_eq!(saved.exclude, original);
+        assert!(!saved.auto);
+        Ok(())
+    });
+    assert!(!f.cfg.auto && !f.draft.auto && !f.opts.enabled.load(Ordering::Acquire));
+    assert_eq!(f.draft.exclude, "unsaved.exe");
+    f.signal(Signal::Escape);
+    assert_eq!(f.view, View::Dot);
+    assert_eq!(f.draft.exclude, original);
+    assert!(!f.cfg.auto);
+}
+
+#[test]
+fn tray_returns_to_the_hidden_window_and_respects_capture() {
+    let mut f = sample();
+    f.command(Action::Hide);
+    assert_eq!(f.view, View::Hidden);
+    f.command(Action::Settings);
+    assert_eq!(f.view, View::Options);
+    f.back();
+    assert_eq!(f.view, View::Hidden);
+    assert!(!f.opts.enabled.load(Ordering::Acquire));
+    f.command(Action::Show);
+    assert_eq!(f.view, View::Dot);
+    assert!(f.opts.enabled.load(Ordering::Acquire));
+    for active in [View::Picking, View::Reading, View::Live] {
+        f.goto(active);
+        f.command(Action::Settings);
+        f.command(Action::Hide);
+        f.command(Action::Show);
+        assert_eq!(f.view, active);
+    }
+}
+
+#[test]
+fn a_failed_pause_cannot_change_the_saved_settings_or_discard_edits() {
+    let mut f = sample();
+    f.editor();
+    f.command(Action::Settings);
+    f.draft.exclude = "draft.exe".into();
+    f.set_auto(false, |_| Err("write failed".into()));
+    assert!(f.cfg.auto && f.draft.auto);
+    assert_eq!(f.settings_error, "write failed");
+    assert_eq!(f.draft.exclude, "draft.exe");
+    f.set_auto(false, |_| {
+        panic!("must not overwrite an unreadable profile")
+    });
+    f.back();
+    assert_eq!(f.view, View::Editor);
+    assert_eq!(f.source, "Read this sentence.");
+}

@@ -1,5 +1,15 @@
 # FloatLingo test reports
 
+## 0.1.2 tray and settings
+
+Windows 11 x64 at 125% scaling. The release executable was 4,058,112 bytes. All 27 default tests passed. Clippy passed with warnings denied. The six optional integrations were skipped.
+
+With other FloatLingo instances closed, run `./tools/test-tray.ps1 -Binary .\target\release\FloatLingo.exe` from an interactive PowerShell 7 session. The test uses a disposable profile and posts notification callbacks to the running app. Its native menus briefly take focus. It does not click the Explorer icon or restart Explorer.
+
+- Verified a registered tray icon on a separate thread. Opening tray settings dismissed the floating menu.
+- Reopened the same settings panel three times with an unsaved change. Pausing selection from the tray saved only the pause state. Saving the panel then committed the pending change. The floating menu resumed selection.
+- Confirmed hidden settings returned to the hidden state on cancel, left-click restored the button, and the tray menu still worked after a simulated `TaskbarCreated` broadcast. Exit from the tray closed the hidden app and its tray window.
+
 ## 0.1.1 selection regression tests
 
 Windows 11 x64, 125% scaling. The release build was 4,034,048 bytes. All 24 default tests passed and Clippy passed with warnings denied. The six optional integrations from 0.1.0 were outside this test run. The interactive tests used a local synthetic page in a fresh Chrome profile and a separate WPF text box. No translation or explanation button was pressed.
@@ -18,15 +28,15 @@ The test checked the foreground window and clipboard sequence number. Both staye
 
 ## Windows installer
 
-The Windows x64 setup EXE was added to release 0.1.1 after the portable package. It wraps the five published files unchanged, including the offline installer script and third-party notices. The packaging scripts are on the main branch. The original application tag is unchanged.
+The Windows x64 installer wraps the five portable files unchanged, including the offline installer script and third-party notices. Setup creates a Start menu shortcut. The desktop shortcut is selected by default. The original 0.1.1 ZIP and application tag are unchanged.
 
-On Windows 11, the 1,390,160-byte installer passed two consecutive installations and an uninstall using the isolated test mode. The test compared all five files with the ZIP, replaced an older copy of the guide, verified both shortcuts and the uninstall record, and checked that an unrelated file survived removal. This run used temporary locations for the shortcuts and a separate test registry key. It did not overwrite a live installation or open a second interactive copy.
+On Windows 11, the 1,397,683-byte 0.1.2 installer passed two consecutive installations and an uninstall using the isolated test mode. The test compared all five files with the ZIP, replaced an older copy of the guide, verified both shortcuts and the uninstall record, and checked that an unrelated file survived removal. This run used temporary locations for the shortcuts and a separate test registry key. It did not overwrite a live installation or open a second interactive copy.
 
 To reproduce, place the official portable ZIP in `dist`, use PowerShell 7 with NSIS 3 on PATH, and run the commands below. Alternatively, supply `-MakeNSIS` with the full path to `makensis.exe`. The installer checksum can vary with build time and compiler.
 
 ```powershell
-./tools/build-installer.ps1 -ExpectedSha256 9ae740b5853582e822b2ea55d34eae37140442c509c7d11ecbabc64a30c86283
-./tools/test-installer.ps1 -PackageDirectory ./dist/windows-0.1.1
+./tools/build-installer.ps1 -ExpectedSha256 628a49f1f1f97fb5a86ddc5dd958591bbe46239a6b3649f73a97ea1fc81036e0
+./tools/test-installer.ps1 -PackageDirectory ./dist/windows-0.1.2
 ```
 
 The test uses `/S /SMOKE` with a unique temp directory and `HKCU\Software\FloatLingo.InstallerTest`. Run only one packaging test at a time. Add `-TestWindow` after closing other FloatLingo instances to run the UI checks with a disposable profile.

@@ -32,6 +32,8 @@ pub struct Options {
     pub enabled: AtomicBool,
     pub blocked: RwLock<String>,
     pub busy: AtomicBool,
+    pub tray_open: AtomicBool,
+    pub tray_esc: AtomicBool,
     revision: AtomicU64,
 }
 impl Options {
@@ -39,6 +41,8 @@ impl Options {
         Arc::new(Self {
             enabled: AtomicBool::new(enabled),
             busy: AtomicBool::new(false),
+            tray_open: AtomicBool::new(false),
+            tray_esc: AtomicBool::new(false),
             blocked: RwLock::new(blocked),
             revision: AtomicU64::new(0),
         })
@@ -53,6 +57,7 @@ impl Options {
     }
     fn accepts(&self, q: Query) -> bool {
         self.current(q.id)
+            && !self.tray_open.load(Ordering::Acquire)
             && !self.busy.load(Ordering::Acquire)
             && (q.explicit || self.enabled.load(Ordering::Acquire))
     }
@@ -422,6 +427,12 @@ mod tests {
             explicit: true,
             ..q
         }));
+        opts.tray_open.store(true, Ordering::Release);
+        assert!(!opts.accepts(Query {
+            explicit: true,
+            ..q
+        }));
+        opts.tray_open.store(false, Ordering::Release);
         opts.busy.store(true, Ordering::Release);
         assert!(!opts.accepts(Query {
             explicit: true,

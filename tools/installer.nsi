@@ -44,12 +44,12 @@ LangString MainFiles ${LANG_SIMPCHINESE} "浮译 ${VERSION} 和开始菜单快�
 LangString MainFiles ${LANG_ENGLISH} "FloatLingo ${VERSION} and Start menu shortcut"
 LangString DesktopLink ${LANG_SIMPCHINESE} "创建桌面快捷方式"
 LangString DesktopLink ${LANG_ENGLISH} "Create a desktop shortcut"
-LangString Complete ${LANG_SIMPCHINESE} "安装完成。启动后，屏幕右侧会出现一个圆钮。$\r$\n$\r$\n在网页或文档中选中文字，点「翻译」查看译文。右键圆钮可打开设置或退出。"
-LangString Complete ${LANG_ENGLISH} "FloatLingo is installed. Select some text and click 翻译. Right-click the floating button for settings or to quit. The application uses Simplified Chinese."
+LangString Complete ${LANG_SIMPCHINESE} "安装完成。启动后，屏幕右侧会出现一个圆钮。$\r$\n$\r$\n在网页或文档中选中文字，点「翻译」查看译文。右键圆钮或任务栏托盘图标可打开设置或退出。"
+LangString Complete ${LANG_ENGLISH} "FloatLingo is installed. Select some text and click 翻译. Right-click the floating button or tray icon for settings or to quit. The application uses Simplified Chinese."
 LangString RemoveInfo ${LANG_SIMPCHINESE} "将移除浮译和安装时创建的快捷方式。你的设置、密钥和离线模型会保留在当前用户目录。"
 LangString RemoveInfo ${LANG_ENGLISH} "Remove FloatLingo and its shortcuts. Your profile, saved credentials and offline models will be kept."
-LangString QuitFirst ${LANG_SIMPCHINESE} "浮译正在运行。请右键浮译圆钮，选择「退出」，然后重试。"
-LangString QuitFirst ${LANG_ENGLISH} "Right-click the FloatLingo button and choose 退出 to quit, then retry."
+LangString QuitFirst ${LANG_SIMPCHINESE} "浮译正在运行。请右键浮译圆钮或托盘图标，选择「退出浮译」，然后重试。"
+LangString QuitFirst ${LANG_ENGLISH} "Right-click the FloatLingo button or tray icon and choose 退出浮译 to quit, then retry."
 LangString Need64 ${LANG_SIMPCHINESE} "浮译需要 64 位 Windows。"
 LangString Need64 ${LANG_ENGLISH} "FloatLingo requires 64-bit Windows."
 LangString Conflict ${LANG_SIMPCHINESE} "安装位置已有其他文件或安装记录不匹配，请检查后再试。$\r$\n$INSTDIR"
@@ -159,7 +159,11 @@ SectionEnd
 
 Section "$(DesktopLink)" Desktop
   IfFileExists "$DesktopPath" done
+  ClearErrors
   CreateShortcut "$DesktopPath" "$INSTDIR\FloatLingo.exe"
+  IfErrors 0 done
+    SetErrorLevel 5
+    Abort
   done:
 SectionEnd
 

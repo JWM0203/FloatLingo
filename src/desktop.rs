@@ -62,6 +62,15 @@ pub fn location(frame: &winit::window::Window) -> Option<Position> {
         (GetWindowRect(native.hwnd.get() as HWND, &mut r) != 0).then_some((r.left, r.top))
     }
 }
+pub fn raise(frame: &winit::window::Window) {
+    if let Ok(handle) = frame.window_handle() {
+        if let RawWindowHandle::Win32(native) = handle.as_raw() {
+            unsafe {
+                SetForegroundWindow(native.hwnd.get() as HWND);
+            }
+        }
+    }
+}
 pub fn pointer() -> Position {
     unsafe {
         let mut p: POINT = std::mem::zeroed();

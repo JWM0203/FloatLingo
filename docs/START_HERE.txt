@@ -1,7 +1,9 @@
-浮译 · FloatLingo 0.1.1
-　　双击 FloatLingo.exe，屏幕右边会出现一个圆钮。选中一句英文，点「翻译」。原文窗口不会丢失焦点。想看释义时点「解释」，此功能需要你自己的 DeepSeek 密钥。
+浮译 · FloatLingo 0.1.2
+　　安装版默认创建桌面和开始菜单快捷方式，双击「浮译 FloatLingo」即可启动。便携版请先解压，双击 FloatLingo.exe。
+　　屏幕右侧会出现一个圆钮。选中一句英文，点「翻译」。原文窗口不会丢失焦点。想看释义时点「解释」，此功能需要你自己的 DeepSeek 密钥。
 　　连续划词时不用先关工具条，直接选下一段即可。工具条优先显示在松开鼠标的位置上方。只选文字不会提交翻译或改写剪贴板。按 Esc 或在别处单击即可收起。
-　　单击圆钮可以输入、截图或打开字幕。右键圆钮可以配置引擎、暂停自动划词或退出。找不到圆钮时再次启动程序即可。
+　　单击圆钮可以输入、截图或打开字幕。右键圆钮或任务栏右下角的托盘图标，可以打开同一个设置面板、暂停或恢复自动划词、隐藏圆钮或退出。
+　　隐藏后，左键点托盘图标即可唤回圆钮。图标可能收在时钟旁的向上箭头里。升级前请右键选择「退出浮译」。
 　　初始引擎是 Google 公开接口。它不需要密钥，属于非官方调用，原文随 HTTPS 请求网址发送，可能受限。也可选择有道、Google Cloud、DeepSeek Flash 或本机离线。在线服务可能计费。
 常用快捷键
 　　Ctrl＋Alt＋T　立即翻译当前选区
@@ -12,9 +14,9 @@
 隐私与模型
 　　为识别划词，浮译在本机监听鼠标左键的按下与松开，通过 Windows UI Automation 读取支持的选区。鼠标轨迹和选区历史不会写入文件。
 　　开始字幕后会将电脑默认播放设备的声音发送给阿里云百炼，识别后交给所选翻译引擎。请先取得相关人员同意。
-　　离线中英互译为可选组件。安装 64 位 Python 后，在解压目录运行 py -3.13 tools/install_offline.py，安装完成后选择「本机离线」。离线翻译不影响字幕的云端识别。
-　　设置使用当前 Windows 用户的 DPAPI 保护，单独保存在 %APPDATA%\FloatLingo。便携包不附带任何用户密钥，程序未签名。
+　　离线中英互译为可选组件。安装 64 位 Python 后，在程序目录运行 py -3.13 tools/install_offline.py，安装完成后选择「本机离线」。离线翻译不影响字幕的云端识别。
+　　设置使用当前 Windows 用户的 DPAPI 保护，单独保存在 %APPDATA%\FloatLingo。安装版和便携版均不附带任何用户密钥，程序未签名。
 　　中文指南与演示请见 https://github.com/JWM0203/FloatLingo/blob/main/README.zh-CN.md
 English
-Run FloatLingo.exe and select text in a supported Windows application. Choose 翻译 to translate. Right-click the floating button for settings. The initial keyless Google endpoint is unofficial and includes the text in the request URL. Cloud captions require confirmation and send system output to Alibaba Cloud. The UI uses Simplified Chinese.
+Use the desktop shortcut (enabled by default in Setup) or run FloatLingo.exe and select text in a supported Windows application. Choose 翻译 to translate. Right-click the floating button or tray icon for the same settings. Left-click the tray icon to restore the hidden button. The initial keyless Google endpoint is unofficial and includes the text in the request URL. Cloud captions require confirmation and send system output to Alibaba Cloud. The UI uses Simplified Chinese.
 Setup, privacy and troubleshooting are available at https://github.com/JWM0203/FloatLingo
