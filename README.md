@@ -9,6 +9,8 @@
 [![Latest release](https://img.shields.io/github/v/release/JWM0203/FloatLingo?style=flat-square&color=167d66)](https://github.com/JWM0203/FloatLingo/releases/latest)
 [![GitHub stars](https://img.shields.io/github/stars/JWM0203/FloatLingo?style=flat-square&logo=github&color=297c71)](https://github.com/JWM0203/FloatLingo/stargazers)
 [![MIT](https://img.shields.io/badge/license-MIT-25815f?style=flat-square)](LICENSE)
+<a href="https://gitee.com/jwm0302/FloatLingo"><img src="https://img.shields.io/badge/Gitee-China%20mirror-C71D23?style=flat-square&logo=gitee" alt="Gitee mirror"></a>
+
 [![小红书开源推文](https://img.shields.io/badge/%E5%B0%8F%E7%BA%A2%E4%B9%A6-%E5%BC%80%E6%BA%90%E6%8E%A8%E6%96%87-ff2442?style=flat-square&logo=xiaohongshu&logoColor=white)](https://xhslink.com/o/4nt9lFUdFdF)
 [![小红书视频效果](https://img.shields.io/badge/%E5%B0%8F%E7%BA%A2%E4%B9%A6-%E8%A7%86%E9%A2%91%E6%95%88%E6%9E%9C-ff2442?style=flat-square&logo=xiaohongshu&logoColor=white)](https://xhslink.com/o/6N3rqbA0Id1)
 
@@ -122,3 +124,4 @@ See [Windows installer builds and tests](docs/TESTING.md#windows-installer) to p
 ## License
 
 [MIT](LICENSE) for FloatLingo. Dependencies and separately downloaded models retain their own terms. Both packages include third-party notices. Built with lessons from [MeetingCopilot](https://github.com/JWM0203/MeetingCopilot) and the work of [egui](https://github.com/emilk/egui), [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) and [Argos Translate](https://github.com/argosopentech/argos-translate).
+<a 
